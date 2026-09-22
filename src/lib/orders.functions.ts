@@ -347,7 +347,7 @@ export const adminGetStats = createServerFn({ method: "GET" })
     for (let i = 29; i >= 0; i--) daily[new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10)] = 0;
     for (const o of paid30.data ?? []) {
       const k = (o.paid_at ?? "").slice(0, 10);
-      if (k in daily) daily[k] += Number(o.total);
+      if (k in daily) daily[k] = (daily[k] ?? 0) + Number(o.total);
     }
     return {
       revenue,
