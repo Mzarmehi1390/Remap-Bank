@@ -29,7 +29,7 @@ function ContactPage() {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent): Promise<unknown> {
     e.preventDefault();
     const parsed = contactSchema.safeParse(f);
     if (!parsed.success) return toast.error(parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر");

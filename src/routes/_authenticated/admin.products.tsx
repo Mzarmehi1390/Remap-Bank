@@ -57,7 +57,7 @@ function AdminProducts() {
     },
   });
 
-  async function edit(id: string) {
+  async function edit(id: string): Promise<unknown> {
     const { data, error } = await supabase.from("products").select("*").eq("id", id).single();
     if (error || !data) return toast.error("بارگذاری محصول ناموفق بود");
     setImgFile(null); setDataFile(null);
@@ -70,7 +70,7 @@ function AdminProducts() {
     });
   }
 
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent): Promise<unknown> {
     e.preventDefault();
     if (!f) return;
     const p = productSchema.safeParse({ ...f, compare_at_price: f.compare_at_price || null, stock: f.stock || null });

@@ -27,7 +27,7 @@ function AdminCoupons() {
     },
   });
 
-  async function create(e: React.FormEvent) {
+  async function create(e: React.FormEvent): Promise<unknown> {
     e.preventDefault();
     const p = couponSchema.safeParse({ ...f, max_uses: f.max_uses || null, expires_at: f.expires_at ? new Date(f.expires_at).toISOString() : null });
     if (!p.success) return toast.error(p.error.issues[0]?.message ?? "نامعتبر");
@@ -42,7 +42,7 @@ function AdminCoupons() {
     await supabase.from("coupons").update({ is_active }).eq("id", id);
     qc.invalidateQueries({ queryKey: ["admin-coupons"] });
   }
-  async function del(id: string) {
+  async function del(id: string): Promise<unknown> {
     if (!confirm("حذف کد؟")) return;
     const { error } = await supabase.from("coupons").delete().eq("id", id);
     if (error) return toast.error("کدی که در سفارش استفاده شده قابل حذف نیست؛ غیرفعالش کنید.");

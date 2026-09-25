@@ -22,7 +22,7 @@ function ProfilePage() {
     setMobile(profile?.mobile ?? "");
   }, [profile]);
 
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent): Promise<unknown> {
     e.preventDefault();
     const n = nameSchema.safeParse(name);
     if (!n.success) return toast.error(n.error.issues[0]?.message);
@@ -40,7 +40,7 @@ function ProfilePage() {
     await refreshProfile();
   }
 
-  async function changePassword(e: React.FormEvent) {
+  async function changePassword(e: React.FormEvent): Promise<unknown> {
     e.preventDefault();
     const p = passwordSchema.safeParse(pw.next);
     if (!p.success) return toast.error(p.error.issues[0]?.message);
