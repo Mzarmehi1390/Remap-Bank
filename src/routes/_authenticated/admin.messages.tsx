@@ -18,15 +18,15 @@ function AdminMessages() {
       return data;
     },
   });
-  async function toggle(id: string, is_read: boolean) {
+  async function toggle(id: string, is_read: boolean): Promise<void> {
     const { error } = await supabase.from("contact_messages").update({ is_read }).eq("id", id);
-    if (error) return toast.error("ناموفق");
+    if (error) return void toast.error("ناموفق");
     qc.invalidateQueries({ queryKey: ["admin-messages"] });
   }
-  async function del(id: string) {
+  async function del(id: string): Promise<void> {
     if (!confirm("حذف پیام؟")) return;
     const { error } = await supabase.from("contact_messages").delete().eq("id", id);
-    if (error) return toast.error("ناموفق");
+    if (error) return void toast.error("ناموفق");
     qc.invalidateQueries({ queryKey: ["admin-messages"] });
   }
   return (
