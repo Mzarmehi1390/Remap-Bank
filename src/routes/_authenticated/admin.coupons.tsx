@@ -32,7 +32,7 @@ function AdminCoupons() {
     const p = couponSchema.safeParse({ ...f, max_uses: f.max_uses || null, expires_at: f.expires_at ? new Date(f.expires_at).toISOString() : null });
     if (!p.success) return toast.error(p.error.issues[0]?.message ?? "نامعتبر");
     if (p.data.type === "percent" && p.data.value > 100) return toast.error("درصد حداکثر ۱۰۰ است");
-    const { error } = await supabase.from("coupons").insert(p.data);
+    const { error } = await supabase.from("coupons").insert({ ...p.data, max_uses: p.data.max_uses ?? null, starts_at: p.data.starts_at ?? null, expires_at: p.data.expires_at ?? null });
     if (error) return toast.error(error.code === "23505" ? "این کد قبلاً وجود دارد" : "ثبت ناموفق بود");
     toast.success("کد تخفیف ایجاد شد");
     setF(empty);

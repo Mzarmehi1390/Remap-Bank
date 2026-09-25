@@ -80,7 +80,8 @@ function AdminProducts() {
     setSaving(true);
     try {
       const row = { ...p.data, description: p.data.description || null, model: p.data.model || null, vehicle: p.data.vehicle || null,
-        search_text: [p.data.title, p.data.model, p.data.vehicle].filter(Boolean).join(" ") };
+        search_text: [p.data.title, p.data.model, p.data.vehicle].filter(Boolean).join(" "),
+        compare_at_price: p.data.compare_at_price ?? null, stock: p.data.stock ?? null };
       let id = f.id;
       if (id) {
         const { error } = await supabase.from("products").update(row).eq("id", id);
@@ -90,7 +91,7 @@ function AdminProducts() {
         if (error) throw error;
         id = data.id;
       }
-      const upd: Record<string, unknown> = {};
+      const upd: { image_path?: string; file_path?: string; file_name?: string; file_size?: number } = {};
       if (imgFile) {
         const path = `${id}/${Date.now()}.${imgFile.name.split(".").pop()?.toLowerCase() || "jpg"}`;
         const { error } = await supabase.storage.from("product-images").upload(path, imgFile, { upsert: true, contentType: imgFile.type });
