@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Cpu, Heart, LogOut, Menu, Package, Search, ShoppingCart, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,9 @@ export function SiteHeader() {
     navigate({ to: "/" });
   }
 
-  const categories = meta.data?.categories ?? [];
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const categories = mounted ? (meta.data?.categories ?? []) : [];
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -91,16 +93,16 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-1 text-sm ms-4">
-          <Link to="/shop" search={{}} className="rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+          <Link to="/shop" search={{}} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" activeProps={{ className: "text-foreground" }}>
             فروشگاه
           </Link>
           {categories.map((c) => (
-            <Link key={c.id} to="/shop" search={{ category: c.slug }} className="rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground">
+            <Link key={c.id} to="/shop" search={{ category: c.slug }} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground">
               {c.name}
             </Link>
           ))}
           {staticLinks.map((l) => (
-            <Link key={l.to} to={l.to} className="rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+            <Link key={l.to} to={l.to} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" activeProps={{ className: "text-foreground" }}>
               {l.label}
             </Link>
           ))}
