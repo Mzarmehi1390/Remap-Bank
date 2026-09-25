@@ -57,9 +57,9 @@ function AdminProducts() {
     },
   });
 
-  async function edit(id: string): Promise<unknown> {
+  async function edit(id: string): Promise<void> {
     const { data, error } = await supabase.from("products").select("*").eq("id", id).single();
-    if (error || !data) return toast.error("بارگذاری محصول ناموفق بود");
+    if (error || !data) return void toast.error("بارگذاری محصول ناموفق بود");
     setImgFile(null); setDataFile(null);
     setF({
       id: data.id, title: data.title, slug: data.slug, description: data.description ?? "", category_id: data.category_id, brand_id: data.brand_id,
@@ -70,13 +70,13 @@ function AdminProducts() {
     });
   }
 
-  async function save(e: React.FormEvent): Promise<unknown> {
+  async function save(e: React.FormEvent): Promise<void> {
     e.preventDefault();
     if (!f) return;
     const p = productSchema.safeParse({ ...f, compare_at_price: f.compare_at_price || null, stock: f.stock || null });
-    if (!p.success) return toast.error(p.error.issues[0]?.message ?? "اطلاعات نامعتبر");
-    if (imgFile && imgFile.size > 5 * 1024 * 1024) return toast.error("حجم تصویر حداکثر ۵ مگابایت");
-    if (dataFile && dataFile.size > 50 * 1024 * 1024) return toast.error("حجم فایل حداکثر ۵۰ مگابایت");
+    if (!p.success) return void toast.error(p.error.issues[0]?.message ?? "اطلاعات نامعتبر");
+    if (imgFile && imgFile.size > 5 * 1024 * 1024) return void toast.error("حجم تصویر حداکثر ۵ مگابایت");
+    if (dataFile && dataFile.size > 50 * 1024 * 1024) return void toast.error("حجم فایل حداکثر ۵۰ مگابایت");
     setSaving(true);
     try {
       const row = { ...p.data, description: p.data.description || null, model: p.data.model || null, vehicle: p.data.vehicle || null,

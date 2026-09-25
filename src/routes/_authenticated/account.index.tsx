@@ -22,32 +22,32 @@ function ProfilePage() {
     setMobile(profile?.mobile ?? "");
   }, [profile]);
 
-  async function save(e: React.FormEvent): Promise<unknown> {
+  async function save(e: React.FormEvent): Promise<void> {
     e.preventDefault();
     const n = nameSchema.safeParse(name);
-    if (!n.success) return toast.error(n.error.issues[0]?.message);
+    if (!n.success) return void toast.error(n.error.issues[0]?.message);
     let m: string | null = null;
     if (mobile.trim()) {
       const r = mobileSchema.safeParse(mobile);
-      if (!r.success) return toast.error(r.error.issues[0]?.message);
+      if (!r.success) return void toast.error(r.error.issues[0]?.message);
       m = r.data;
     }
     setBusy(true);
     const { error } = await supabase.from("profiles").update({ full_name: n.data, mobile: m }).eq("id", user!.id);
     setBusy(false);
-    if (error) return toast.error("ذخیره ناموفق بود");
+    if (error) return void toast.error("ذخیره ناموفق بود");
     toast.success("پروفایل ذخیره شد");
     await refreshProfile();
   }
 
-  async function changePassword(e: React.FormEvent): Promise<unknown> {
+  async function changePassword(e: React.FormEvent): Promise<void> {
     e.preventDefault();
     const p = passwordSchema.safeParse(pw.next);
-    if (!p.success) return toast.error(p.error.issues[0]?.message);
+    if (!p.success) return void toast.error(p.error.issues[0]?.message);
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: p.data, current_password: pw.current } as never);
     setBusy(false);
-    if (error) return toast.error(error.message.includes("current") ? "رمز فعلی اشتباه است" : "تغییر رمز ناموفق بود");
+    if (error) return void toast.error(error.message.includes("current") ? "رمز فعلی اشتباه است" : "تغییر رمز ناموفق بود");
     toast.success("رمز عبور تغییر کرد");
     setPw({ current: "", next: "" });
   }
