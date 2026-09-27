@@ -80,7 +80,6 @@ function AdminProducts() {
     setSaving(true);
     try {
       const row = { ...p.data, description: p.data.description || null, model: p.data.model || null, vehicle: p.data.vehicle || null,
-        search_text: [p.data.title, p.data.model, p.data.vehicle].filter(Boolean).join(" "),
         compare_at_price: p.data.compare_at_price ?? null, stock: p.data.stock ?? null };
       let id = f.id;
       if (id) {
