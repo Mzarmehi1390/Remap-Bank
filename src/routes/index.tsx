@@ -6,9 +6,12 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { getCatalogMeta, listProducts } from "@/lib/catalog.functions";
 import { toFa } from "@/lib/format";
 
-const featuredQuery = queryOptions({ queryKey: ["products", "featured"], queryFn: () => listProducts({ data: { featured: true, limit: 8 } }) });
-const newestQuery = queryOptions({ queryKey: ["products", "newest"], queryFn: () => listProducts({ data: { sort: "newest", limit: 8 } }) });
-const metaQuery = queryOptions({ queryKey: ["catalog-meta"], queryFn: () => getCatalogMeta() });
+// If the data server is briefly unreachable, show an empty home page instead of a blank error screen.
+const emptyList = { items: [] as Awaited<ReturnType<typeof listProducts>>["items"], total: 0, page: 1, pageSize: 8 };
+const emptyMeta: Awaited<ReturnType<typeof getCatalogMeta>> = { categories: [], brands: [], groups: [] };
+const featuredQuery = queryOptions({ queryKey: ["products", "featured"], queryFn: () => listProducts({ data: { featured: true, limit: 8 } }).catch(() => emptyList) });
+const newestQuery = queryOptions({ queryKey: ["products", "newest"], queryFn: () => listProducts({ data: { sort: "newest", limit: 8 } }).catch(() => emptyList) });
+const metaQuery = queryOptions({ queryKey: ["catalog-meta"], queryFn: () => getCatalogMeta().catch(() => emptyMeta) });
 
 export const Route = createFileRoute("/")({
   head: () => ({
