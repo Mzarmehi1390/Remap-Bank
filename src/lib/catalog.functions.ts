@@ -96,7 +96,10 @@ export const listProducts = createServerFn({ method: "GET" })
       const term = data.q.replace(/[%_,()]/g, " ").trim().toLowerCase();
       if (term) {
         const words = term.split(/\s+/).filter(Boolean).slice(0, 5);
-        for (const w of words) q = q.ilike("search_text" as never, `%${w}%`);
+        for (const w of words) {
+          const p = `%${w.replace(/[."]/g, " ")}%`;
+          q = q.or(`title.ilike.${p},model.ilike.${p},vehicle.ilike.${p},slug.ilike.${p},file_name.ilike.${p}`);
+        }
       }
     }
     switch (data.sort) {
