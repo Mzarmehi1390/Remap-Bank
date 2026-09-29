@@ -13,7 +13,7 @@ import { toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({
-  q: z.string().optional().catch(undefined),
+  q: z.union([z.string(), z.number()]).transform((v) => String(v)).optional().catch(undefined),
   category: z.string().optional().catch(undefined),
   brand: z.string().optional().catch(undefined),
   group: z.string().optional().catch(undefined),
