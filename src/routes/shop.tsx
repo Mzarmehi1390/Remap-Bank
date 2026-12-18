@@ -43,7 +43,7 @@ export const Route = createFileRoute("/shop")({
       ],
     };
   },
-  errorComponent: ({ error }) => <div role="alert" className="container-x py-20 text-center text-destructive">{error.message}</div>,
+  errorComponent: ({ error }) => <div role="alert" className="container-x py-20 text-center text-destructive">{error instanceof Error ? error.message : "خطای غیرمنتظره. دوباره تلاش کنید."}</div>,
   notFoundComponent: () => <div className="container-x py-20 text-center">چیزی پیدا نشد.</div>,
   pendingComponent: () => (
     <div className="container-x grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
