@@ -1,31 +1,29 @@
-# بانک ریمپ
+# Welcome to your Lovable project
 
-فروشگاه فارسی فایل‌های دیجیتال ایسیو، با حساب کاربری و پنل مدیریت.
+This project was built with [Lovable](https://lovable.dev).
 
-## اجرای توسعه
+## Build with Lovable
 
-در پوشه پروژه:
+Open your project in the [Lovable editor](https://lovable.dev) and keep building.
 
-```sh
-bun install
-bun run dev
-```
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
+- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
-آدرس اجرا را از خروجی ترمینال بردارید. اجرای محلی رابط سایت به معنی انتقال داده‌ها نیست؛ تنظیمات اتصال، حساب‌ها و فایل‌های محصول باید جداگانه آماده شوند.
+## Development
 
-## وضعیت انتقال مستقل
-
-تنظیمات جداگانه `vite.standalone.config.ts` برای خروجی سرور شخصی آماده شده است. این مسیر از بسته تنظیمات مخصوص ویرایشگر استفاده نمی‌کند:
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-bun run build:standalone
-bun run start:standalone
+git clone <this-repository-url>
+cd <repository-name>
+npm i
+npm run dev
 ```
 
-این مسیر به‌تنهایی سرویس داده، ورود کاربران و ذخیره‌سازی را جایگزین نمی‌کند. اجرای تولیدی آن هنوز آزمایش نشده است. تنظیمات اصلی نیز همین پیکربندی استاندارد را استفاده می‌کنند.
+## Built with
 
-اجرای توسعه با تنظیمات استاندارد، نمایش صفحه اصلی و بارگذاری فونت محلی در مرورگر بررسی شده است. این بررسی جایگزین تست سفارش، پرداخت، دانلود و بازیابی داده‌ها در مقصد نیست.
-
-این نسخه هنوز برای اجرای کاملاً مستقل آماده نیست. انتقال نیازمند آماده‌سازی سرویس داده، احراز هویت، فایل‌های خصوصی، ایمیل و تنظیمات پرداخت در مقصد و جایگزینی تنظیمات مخصوص محیط توسعه فعلی است. قبل از تغییر اتصال، پشتیبان داده‌ها و فایل‌ها تهیه و بازیابی آن آزمایش شود.
-
-نام و مجوز قانونی کتابخانه‌های متن‌باز باید حفظ شود؛ این اطلاعات تبلیغ یا برند نمایشی فروشگاه نیستند.
+- TanStack Start
+- TypeScript
+- React
+- Tailwind CSS

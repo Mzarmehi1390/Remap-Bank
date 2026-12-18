@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
     ],
   }),
   loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(featuredQuery), context.queryClient.ensureQueryData(newestQuery), context.queryClient.ensureQueryData(metaQuery)]),
-  errorComponent: ({ error }) => <div role="alert" className="container-x py-20 text-center text-destructive">{error instanceof Error ? error.message : "خطای غیرمنتظره. دوباره تلاش کنید."}</div>,
+  errorComponent: ({ error }) => <div role="alert" className="container-x py-20 text-center text-destructive">{error.message}</div>,
   notFoundComponent: () => <div className="container-x py-20 text-center">چیزی پیدا نشد.</div>,
   component: HomePage,
 });

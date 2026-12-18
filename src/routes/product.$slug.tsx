@@ -33,7 +33,7 @@ export const Route = createFileRoute("/product/$slug")({
       ],
     };
   },
-  errorComponent: ({ error }) => <div role="alert" className="container-x py-20 text-center text-destructive">{error instanceof Error ? error.message : "خطای غیرمنتظره. دوباره تلاش کنید."}</div>,
+  errorComponent: ({ error }) => <div role="alert" className="container-x py-20 text-center text-destructive">{error.message}</div>,
   notFoundComponent: () => (
     <div className="container-x py-24 text-center">
       <h1 className="text-2xl font-bold">محصول پیدا نشد</h1>

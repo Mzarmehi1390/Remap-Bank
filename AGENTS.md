@@ -8,5 +8,3 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
-
-- Keep standard self-hosted build settings in `vite.standalone.config.ts` and re-export them from `vite.config.ts`, so development and export share one configuration without a platform build wrapper.
