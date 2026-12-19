@@ -23,6 +23,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiAdminUploadRouteImport } from './routes/api.admin-upload'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
@@ -106,6 +107,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiAdminUploadRoute = ApiAdminUploadRouteImport.update({
+  id: '/api/admin-upload',
+  path: '/api/admin-upload',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentCallbackRoute = PaymentCallbackRouteImport.update({
   id: '/payment/callback',
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/admin-upload': typeof ApiAdminUploadRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/api/admin-upload': typeof ApiAdminUploadRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
@@ -258,6 +266,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/api/admin-upload': typeof ApiAdminUploadRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
@@ -289,6 +298,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/admin'
+    | '/api/admin-upload'
     | '/payment/callback'
     | '/product/$slug'
     | '/account/orders'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/sitemap.xml'
     | '/terms'
+    | '/api/admin-upload'
     | '/payment/callback'
     | '/product/$slug'
     | '/account/orders'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/api/admin-upload'
     | '/payment/callback'
     | '/product/$slug'
     | '/_authenticated/account/orders'
@@ -375,6 +387,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  ApiAdminUploadRoute: typeof ApiAdminUploadRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
   ProductSlugRoute: typeof ProductSlugRoute
   ApiDownloadSplatRoute: typeof ApiDownloadSplatRoute
@@ -480,6 +493,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/admin-upload': {
+      id: '/api/admin-upload'
+      path: '/api/admin-upload'
+      fullPath: '/api/admin-upload'
+      preLoaderRoute: typeof ApiAdminUploadRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/payment/callback': {
       id: '/payment/callback'
@@ -646,6 +666,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  ApiAdminUploadRoute: ApiAdminUploadRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
   ProductSlugRoute: ProductSlugRoute,
   ApiDownloadSplatRoute: ApiDownloadSplatRoute,

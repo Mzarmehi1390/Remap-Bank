@@ -17,6 +17,7 @@ import { CartProvider } from "@/lib/cart-context";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { supabase } from "@/integrations/supabase/client";
+import { CUSTOM_BACKEND } from "@/lib/backend";
 
 function NotFoundComponent() {
   return (
@@ -110,6 +111,7 @@ function AuthRouterBridge() {
   const router = useRouter();
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
+    if (CUSTOM_BACKEND) return;
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();

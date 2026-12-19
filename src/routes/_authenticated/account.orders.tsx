@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
+import { apiListMyOrders } from "@/lib/api";
 import { getDownloadUrl, startPayment } from "@/lib/orders.functions";
 import { formatDate, formatToman, orderStatusLabel, toFa } from "@/lib/format";
 
@@ -18,16 +18,7 @@ function OrdersPage() {
   const pay = useServerFn(startPayment);
   const { data, isLoading, error } = useQuery({
     queryKey: ["my-orders"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select(
-          "id, order_number, status, total, discount, created_at, items:order_items(id, title, unit_price, download_count, download_limit, download_expires_at)",
-        )
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
+    queryFn: apiListMyOrders,
   });
 
   async function download(id: string) {

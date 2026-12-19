@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { requireCustomAuth } from "./custom-auth.server";
+import { requireCustomAuth } from "./custom-auth.middleware";
 import { dbQuery, dbOne, getDb } from "./db";
 import { checkoutSchema } from "./validation";
 import { storageUrl } from "./storage.server";
@@ -55,17 +55,9 @@ async function getPaymentSettings() {
   return { sandbox: v.zarinpal_sandbox !== false };
 }
 
-function requestOrigin(): string {
-  const req = getRequest();
-  const url = new URL(req.url);
-  const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
-  const hostHeader = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? url.host;
-  return `${proto}://${hostHeader}`;
-}
-
 export const quoteCart = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ items: cartItemsSchema, couponCode: z.string().trim().max(40).optional() }).parse(d),
   )
   .handler(async ({ data }) => {
@@ -119,7 +111,7 @@ export const quoteCart = createServerFn({ method: "POST" })
 
 export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) => checkoutSchema.extend({ items: cartItemsSchema }).parse(d))
+  .validator((d: unknown) => checkoutSchema.extend({ items: cartItemsSchema }).parse(d))
   .handler(async ({ data, context }) => {
     const userId = context.userId;
     const profile = await dbOne<{ is_active: boolean; email: string | null }>(
@@ -206,7 +198,7 @@ export const createOrder = createServerFn({ method: "POST" })
 
 export const startPayment = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) => z.object({ orderId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ orderId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { zarinpalRequest, GatewayError } = await import("./zarinpal.server");
     const order = await dbOne<any>("SELECT * FROM orders WHERE id = $1 AND user_id = $2", [
@@ -217,7 +209,8 @@ export const startPayment = createServerFn({ method: "POST" })
     if (order.status === "paid") return { alreadyPaid: true as const, redirectUrl: null };
     if (order.status !== "pending_payment") throw new Error("این سفارش قابل پرداخت نیست");
     const { sandbox } = await getPaymentSettings();
-    const callbackUrl = `${requestOrigin()}/payment/callback`;
+    const { requestOrigin } = await import("./origin.server");
+    const callbackUrl = `${await requestOrigin()}/payment/callback`;
     try {
       const r = await zarinpalRequest({
         sandbox,
@@ -246,7 +239,7 @@ export const startPayment = createServerFn({ method: "POST" })
   });
 
 export const verifyPayment = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ authority: z.string().min(6).max(120), status: z.string().max(10).optional() })
       .parse(d),
@@ -370,7 +363,7 @@ async function finalizePaidOrder(
 
 export const getDownloadUrl = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) => z.object({ orderItemId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ orderItemId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const item = await dbOne<any>(
       `SELECT oi.id, oi.product_id, oi.download_count, oi.download_limit, oi.download_expires_at,
@@ -391,18 +384,10 @@ export const getDownloadUrl = createServerFn({ method: "POST" })
     ]);
     if (!product?.file_path)
       throw new Error("فایل این محصول هنوز بارگذاری نشده است. با پشتیبانی تماس بگیرید.");
-    const ip = getRequest().headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-    await getDb().query(
-      "UPDATE order_items SET download_count = download_count + 1 WHERE id = $1",
-      [item.id],
-    );
-    await getDb().query(
-      "INSERT INTO download_logs (order_item_id, user_id, ip) VALUES ($1,$2,$3)",
-      [item.id, context.userId, ip],
-    );
+    // The download route enforces the limit and counts the download atomically.
     return {
       url: `/api/download/${item.id}`,
-      remaining: item.download_limit - item.download_count - 1,
+      remaining: item.download_limit - item.download_count,
     };
   });
 
@@ -412,7 +397,7 @@ async function assertAdmin(context: { userId: string; isAdmin: boolean }) {
 
 export const adminUpdateOrder = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         orderId: z.string().uuid(),
@@ -477,7 +462,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
 
 export const adminSetUserRole = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ userId: z.string().uuid(), makeAdmin: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -503,7 +488,7 @@ export const adminSetUserRole = createServerFn({ method: "POST" })
 
 export const adminSetUserActive = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ userId: z.string().uuid(), isActive: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -552,7 +537,8 @@ export const adminGetStats = createServerFn({ method: "GET" })
     for (let i = 29; i >= 0; i--)
       daily[new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10)] = 0;
     for (const o of paid30) {
-      const k = (o.paid_at ?? "").slice(0, 10);
+      const paidAt = o.paid_at ? new Date(o.paid_at).toISOString() : "";
+      const k = paidAt.slice(0, 10);
       if (k in daily) daily[k] = (daily[k] ?? 0) + Number(o.total);
     }
     return {
@@ -562,14 +548,22 @@ export const adminGetStats = createServerFn({ method: "GET" })
       users: Number(users?.c ?? 0),
       products: Number(products?.c ?? 0),
       unreadMessages: Number(messages?.c ?? 0),
-      recent,
+      recent: (recent as any[]).map((o) => ({
+        id: o.id,
+        order_number: Number(o.order_number),
+        customer_name: o.customer_name,
+        total: Number(o.total),
+        status: o.status,
+        created_at:
+          o.created_at instanceof Date ? o.created_at.toISOString() : String(o.created_at ?? ""),
+      })),
       daily: Object.entries(daily).map(([date, total]) => ({ date, total })),
     };
   });
 
 export const adminDeleteProductFile = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ productId: z.string().uuid(), kind: z.enum(["file", "image"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -596,7 +590,7 @@ export const adminDeleteProductFile = createServerFn({ method: "POST" })
 
 export const adminSignImage = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .inputValidator((d: unknown) => z.object({ path: z.string().min(1) }).parse(d))
+  .validator((d: unknown) => z.object({ path: z.string().min(1) }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     return { url: storageUrl(data.path) };

@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
 import { adminUpdateOrder } from "@/lib/orders.functions";
+import { apiAdminListOrders } from "@/lib/api";
 import { formatDate, formatToman, orderStatusLabel, toFa } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/orders")({ component: AdminOrders });
@@ -22,25 +22,7 @@ function AdminOrders() {
   const [q, setQ] = useState("");
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders", status, q],
-    queryFn: async () => {
-      let query = supabase
-        .from("orders")
-        .select(
-          "id, order_number, status, total, discount, coupon_code, customer_name, customer_mobile, customer_email, created_at, admin_note, items:order_items(id, title, unit_price, download_count, download_limit)",
-        )
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (status !== "all") query = query.eq("status", status);
-      const s = q.trim();
-      const safe = s.replace(/[%_,()*\\]/g, " ").trim();
-      if (safe)
-        query = /^\d+$/.test(safe)
-          ? query.eq("order_number", Number(safe))
-          : query.or(`customer_name.ilike.%${safe}%,customer_mobile.ilike.%${safe}%`);
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => apiAdminListOrders(status, q),
   });
 
   async function act(orderId: string, action: "cancel" | "mark_paid" | "reset_downloads") {

@@ -8,7 +8,15 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  apiAdminAddFaq,
+  apiAdminDeleteFaq,
+  apiAdminGetSettings,
+  apiAdminSaveSetting,
+  apiAdminToggleFaq,
+  apiAdminUpdateFaq,
+  type AdminFaq,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: AdminSettings,
@@ -25,13 +33,7 @@ type Store = {
 };
 type About = { title: string; history: string[]; customers: string[] };
 type Payment = { zarinpal_sandbox?: boolean; currency?: string };
-type Faq = {
-  id: string;
-  question: string;
-  answer: string;
-  sort_order: number;
-  is_published: boolean;
-};
+type Faq = AdminFaq;
 
 const emptyStore: Store = {
   name: "",
@@ -67,19 +69,7 @@ function AdminSettings() {
 
   const settings = useQuery({
     queryKey: ["admin-settings"],
-    queryFn: async () => {
-      const [s, f] = await Promise.all([
-        supabase.from("site_settings").select("key,value").in("key", ["store", "about", "payment"]),
-        supabase
-          .from("faqs")
-          .select("id,question,answer,sort_order,is_published")
-          .order("sort_order")
-          .order("created_at"),
-      ]);
-      if (s.error) throw s.error;
-      if (f.error) throw f.error;
-      return { settings: s.data, faqs: f.data as Faq[] };
-    },
+    queryFn: apiAdminGetSettings,
   });
 
   useEffect(() => {
@@ -100,14 +90,13 @@ function AdminSettings() {
     kind: "store" | "about" | "payment",
   ) {
     setSaving(kind);
-    const { error } = await supabase
-      .from("site_settings")
-      .upsert(
-        { key, value: value as never, updated_at: new Date().toISOString() },
-        { onConflict: "key" },
-      );
+    try {
+      await apiAdminSaveSetting(key, value);
+    } catch (e) {
+      setSaving(null);
+      return void toast.error((e as Error).message || "ذخیره تنظیمات ناموفق بود");
+    }
     setSaving(null);
-    if (error) return void toast.error("ذخیره تنظیمات ناموفق بود");
     toast.success("تنظیمات ذخیره شد");
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
     qc.invalidateQueries({ queryKey: ["site-settings"] });
@@ -144,11 +133,11 @@ function AdminSettings() {
     const answer = faqForm.answer.trim();
     if (question.length < 3) return void toast.error("سوال را وارد کنید");
     if (answer.length < 3) return void toast.error("پاسخ را وارد کنید");
-    const maxOrder = Math.max(0, ...(settings.data?.faqs ?? []).map((f) => f.sort_order));
-    const { error } = await supabase
-      .from("faqs")
-      .insert({ question, answer, sort_order: maxOrder + 1, is_published: true });
-    if (error) return void toast.error("ثبت سوال ناموفق بود");
+    try {
+      await apiAdminAddFaq(question, answer);
+    } catch (e) {
+      return void toast.error((e as Error).message || "ثبت سوال ناموفق بود");
+    }
     toast.success("سوال متداول اضافه شد");
     setFaqForm({ question: "", answer: "" });
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
@@ -159,26 +148,32 @@ function AdminSettings() {
     if (!editingFaq) return;
     if (editingFaq.question.trim().length < 3 || editingFaq.answer.trim().length < 3)
       return void toast.error("سوال و پاسخ را کامل وارد کنید");
-    const { error } = await supabase
-      .from("faqs")
-      .update({ question: editingFaq.question.trim(), answer: editingFaq.answer.trim() })
-      .eq("id", editingFaq.id);
-    if (error) return void toast.error("ذخیره ناموفق بود");
+    try {
+      await apiAdminUpdateFaq(editingFaq.id, editingFaq.question.trim(), editingFaq.answer.trim());
+    } catch (e) {
+      return void toast.error((e as Error).message || "ذخیره ناموفق بود");
+    }
     toast.success("سوال متداول ذخیره شد");
     setEditingFaq(null);
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
   }
 
   async function toggleFaq(id: string, is_published: boolean) {
-    const { error } = await supabase.from("faqs").update({ is_published }).eq("id", id);
-    if (error) return void toast.error("تغییر وضعیت ناموفق بود");
+    try {
+      await apiAdminToggleFaq(id, is_published);
+    } catch (e) {
+      return void toast.error((e as Error).message || "تغییر وضعیت ناموفق بود");
+    }
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
   }
 
   async function deleteFaq(id: string) {
     if (!confirm("حذف این سوال؟")) return;
-    const { error } = await supabase.from("faqs").delete().eq("id", id);
-    if (error) return void toast.error("حذف ناموفق بود");
+    try {
+      await apiAdminDeleteFaq(id);
+    } catch (e) {
+      return void toast.error((e as Error).message || "حذف ناموفق بود");
+    }
     toast.success("حذف شد");
     qc.invalidateQueries({ queryKey: ["admin-settings"] });
   }

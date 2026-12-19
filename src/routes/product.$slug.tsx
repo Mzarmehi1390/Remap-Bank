@@ -24,7 +24,7 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { getCatalogMeta, getProductBySlug } from "@/lib/catalog.functions";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/integrations/supabase/client";
+import { apiIsPurchased } from "@/lib/api";
 import { formatBytes, formatToman, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -116,16 +116,7 @@ function ProductPage() {
   const productId = data?.product.id;
   const purchasedQuery = useQuery({
     queryKey: ["purchased", productId, user?.id],
-    queryFn: async () => {
-      const { data: rows } = await supabase
-        .from("order_items")
-        .select("id, orders!inner(status, user_id)")
-        .eq("product_id", productId!)
-        .eq("orders.user_id", user!.id)
-        .filter("orders.status", "eq", "paid")
-        .limit(1);
-      return (rows?.length ?? 0) > 0;
-    },
+    queryFn: () => apiIsPurchased(productId!),
     enabled: !!user && !!productId,
     staleTime: 60_000,
   });

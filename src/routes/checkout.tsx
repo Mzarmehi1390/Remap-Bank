@@ -34,7 +34,7 @@ export const Route = createFileRoute("/checkout")({
 
 function CheckoutPage() {
   const { user, profile, loading } = useAuth();
-  const { lines, clear } = useCart();
+  const { lines, clear, ready: cartReady } = useCart();
   const navigate = useNavigate();
   const quote = useServerFn(quoteCart);
   const create = useServerFn(createOrder);
@@ -92,7 +92,7 @@ function CheckoutPage() {
     onError: (e: Error) => toast.error(e.message || "ثبت سفارش ناموفق بود"),
   });
 
-  if (loading || !user) {
+  if (loading || !user || !cartReady) {
     return (
       <div className="container-x py-16">
         <Skeleton className="h-64 w-full rounded-xl" />

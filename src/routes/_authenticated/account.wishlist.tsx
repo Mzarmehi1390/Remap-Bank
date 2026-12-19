@@ -10,13 +10,21 @@ export const Route = createFileRoute("/_authenticated/account/wishlist")({
 });
 
 function WishlistPage() {
-  const { wishlist } = useCart();
+  const { wishlist, ready } = useCart();
   const ids = [...wishlist];
   const { data, isLoading, error } = useQuery({
     queryKey: ["wishlist", [...ids].sort().join(",")],
     queryFn: () => getProductsByIds({ data: { ids } }),
-    enabled: ids.length > 0,
+    enabled: ready && ids.length > 0,
   });
+  if (!ready)
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-72 rounded-xl" />
+        ))}
+      </div>
+    );
   if (!ids.length)
     return <p className="py-12 text-center text-muted-foreground">لیست علاقه‌مندی شما خالی است.</p>;
   if (isLoading)

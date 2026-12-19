@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequestPasswordReset } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { signInSchema, signUpSchema, emailSchema } from "@/lib/validation";
 
@@ -54,7 +54,9 @@ function AuthPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      const to = search.redirect && search.redirect.startsWith("/") ? search.redirect : "/account";
+      const r = search.redirect;
+      const to =
+        r && r.startsWith("/") && !r.startsWith("//") && !r.startsWith("/auth") ? r : "/account";
       void navigate({ to, replace: true });
     }
   }, [user, loading, navigate, search.redirect]);
@@ -100,6 +102,7 @@ function AuthPage() {
 }
 
 function SignInForm() {
+  const { signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -113,10 +116,13 @@ function SignInForm() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword(parsed.data);
+    try {
+      await signIn(parsed.data.email, parsed.data.password);
+      toast.success("خوش آمدید");
+    } catch (e) {
+      toast.error(friendly((e as Error).message));
+    }
     setBusy(false);
-    if (error) toast.error(friendly(error.message));
-    else toast.success("خوش آمدید");
   }
 
   async function onReset() {
@@ -126,12 +132,17 @@ function SignInForm() {
       return;
     }
     setResetting(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    try {
+      const r = await apiRequestPasswordReset(parsed.data);
+      if (!r.mailConfigured) {
+        toast.info("سرویس بازیابی رمز با ایمیل هنوز فعال نشده است؛ با پشتیبانی تماس بگیرید.");
+      } else {
+        toast.success("اگر این ایمیل در سایت ثبت شده باشد، لینک بازیابی ارسال می‌شود.");
+      }
+    } catch (e) {
+      toast.error(friendly((e as Error).message));
+    }
     setResetting(false);
-    if (error) toast.error(friendly(error.message));
-    else toast.success("لینک بازیابی رمز عبور به ایمیل شما ارسال شد");
   }
 
   return (
@@ -177,6 +188,7 @@ function SignInForm() {
 }
 
 function SignUpForm() {
+  const { signUp } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -190,21 +202,14 @@ function SignUpForm() {
       return;
     }
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/account`,
-        data: { full_name: parsed.data.fullName },
-      },
-    });
-    setBusy(false);
-    if (error) {
-      toast.error(friendly(error.message));
-      return;
+    try {
+      const r = await signUp(parsed.data.fullName, parsed.data.email, parsed.data.password);
+      if (r.needsEmailConfirm) toast.success("ثبت‌نام انجام شد. لینک تأیید به ایمیل شما ارسال شد.");
+      else toast.success("حساب شما ساخته شد");
+    } catch (e) {
+      toast.error(friendly((e as Error).message));
     }
-    if (data.session) toast.success("حساب شما ساخته شد");
-    else toast.success("ثبت‌نام انجام شد. لینک تأیید به ایمیل شما ارسال شد.");
+    setBusy(false);
   }
 
   return (

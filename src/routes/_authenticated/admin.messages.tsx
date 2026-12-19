@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
 import { formatDate } from "@/lib/format";
+import { apiAdminDeleteMessage, apiAdminListMessages, apiAdminSetMessageRead } from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/admin/messages")({
   component: AdminMessages,
@@ -14,25 +14,23 @@ function AdminMessages() {
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-messages"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("contact_messages")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(200);
-      if (error) throw error;
-      return data;
-    },
+    queryFn: apiAdminListMessages,
   });
   async function toggle(id: string, is_read: boolean): Promise<void> {
-    const { error } = await supabase.from("contact_messages").update({ is_read }).eq("id", id);
-    if (error) return void toast.error("ناموفق");
+    try {
+      await apiAdminSetMessageRead(id, is_read);
+    } catch {
+      return void toast.error("ناموفق");
+    }
     qc.invalidateQueries({ queryKey: ["admin-messages"] });
   }
   async function del(id: string): Promise<void> {
     if (!confirm("حذف پیام؟")) return;
-    const { error } = await supabase.from("contact_messages").delete().eq("id", id);
-    if (error) return void toast.error("ناموفق");
+    try {
+      await apiAdminDeleteMessage(id);
+    } catch {
+      return void toast.error("ناموفق");
+    }
     qc.invalidateQueries({ queryKey: ["admin-messages"] });
   }
   return (

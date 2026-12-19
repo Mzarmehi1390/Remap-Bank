@@ -5,6 +5,7 @@ import { contactSchema } from "./validation";
 import { dbQuery, dbOne } from "./db";
 import { storageUrl } from "./storage.server";
 import * as catalogSupabase from "./catalog.supabase";
+import { CUSTOM_BACKEND } from "./backend";
 
 export type CategoryRow = {
   id: string;
@@ -117,7 +118,7 @@ export const pgGetCatalogMeta = createServerFn({ method: "GET" }).handler(async 
 });
 
 export const pgListProducts = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => listFiltersSchema.parse(d ?? {}))
+  .validator((d: unknown) => listFiltersSchema.parse(d ?? {}))
   .handler(async ({ data }) => {
     const pageSize = data.limit ?? PAGE_SIZE;
     const page = data.page ?? 1;
@@ -205,7 +206,7 @@ export const pgListProducts = createServerFn({ method: "GET" })
   });
 
 export const pgGetProductBySlug = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(160) }).parse(d))
+  .validator((d: unknown) => z.object({ slug: z.string().min(1).max(160) }).parse(d))
   .handler(async ({ data }) => {
     const row = await dbOne<any>(
       `SELECT ${PRODUCT_SELECT_SQL} WHERE p.slug = $1 AND p.status = 'published'`,
@@ -220,7 +221,7 @@ export const pgGetProductBySlug = createServerFn({ method: "GET" })
   });
 
 export const pgGetProductsByIds = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(d))
+  .validator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(d))
   .handler(async ({ data }) => {
     if (data.ids.length === 0) return [] as PublicProduct[];
     const params = data.ids.map((_, i) => `$${i + 1}`).join(",");
@@ -268,7 +269,7 @@ export const pgGetSiteSettings = createServerFn({ method: "GET" }).handler(async
 });
 
 export const pgSubmitContact = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => contactSchema.parse(d))
+  .validator((d: unknown) => contactSchema.parse(d))
   .handler(async ({ data }) => {
     const since = new Date(Date.now() - 3600_000).toISOString();
     const { rows } = await (
@@ -293,7 +294,9 @@ export const pgSubmitContact = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-const useCustomBackend = !!process.env["DATABASE_URL"];
+// Routing must match on server and client, so use the same build-time flag as the
+// rest of the custom backend integration (see README Option B).
+const useCustomBackend = CUSTOM_BACKEND;
 export const getCatalogMeta = useCustomBackend ? pgGetCatalogMeta : catalogSupabase.getCatalogMeta;
 export const listProducts = useCustomBackend ? pgListProducts : catalogSupabase.listProducts;
 export const getProductBySlug = useCustomBackend

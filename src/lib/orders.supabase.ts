@@ -68,7 +68,7 @@ function requestOrigin(): string {
 /** Price cart items server-side. */
 export const quoteCart = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ items: cartItemsSchema, couponCode: z.string().trim().max(40).optional() }).parse(d),
   )
   .handler(async ({ data }) => {
@@ -125,7 +125,7 @@ export const quoteCart = createServerFn({ method: "POST" })
 
 export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => checkoutSchema.extend({ items: cartItemsSchema }).parse(d))
+  .validator((d: unknown) => checkoutSchema.extend({ items: cartItemsSchema }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
@@ -222,7 +222,7 @@ export const createOrder = createServerFn({ method: "POST" })
 
 export const startPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ orderId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ orderId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { zarinpalRequest, GatewayError } = await import("./zarinpal.server");
@@ -263,7 +263,7 @@ export const startPayment = createServerFn({ method: "POST" })
 
 /** Public: called from the payment callback page. Authority acts as the lookup key; ZarinPal is the source of truth. */
 export const verifyPayment = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ authority: z.string().min(6).max(120), status: z.string().max(10).optional() })
       .parse(d),
@@ -404,7 +404,7 @@ async function finalizePaidOrder(
 
 export const getDownloadUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ orderItemId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ orderItemId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { FILE_BUCKET } = await import("./supabase-public.server");
@@ -464,7 +464,7 @@ async function assertAdmin(context: {
 
 export const adminUpdateOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         orderId: z.string().uuid(),
@@ -551,7 +551,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
 
 export const adminSetUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ userId: z.string().uuid(), makeAdmin: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -581,7 +581,7 @@ export const adminSetUserRole = createServerFn({ method: "POST" })
 
 export const adminSetUserActive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ userId: z.string().uuid(), isActive: z.boolean() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -655,7 +655,7 @@ export const adminGetStats = createServerFn({ method: "GET" })
 
 export const adminDeleteProductFile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ productId: z.string().uuid(), kind: z.enum(["file", "image"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -685,7 +685,7 @@ export const adminDeleteProductFile = createServerFn({ method: "POST" })
 /** Signed image URL for admin previews. */
 export const adminSignImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ path: z.string().min(1) }).parse(d))
+  .validator((d: unknown) => z.object({ path: z.string().min(1) }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

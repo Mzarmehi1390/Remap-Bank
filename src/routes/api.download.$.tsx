@@ -1,8 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute } from "@tanstack/react-router";
 import { readFile } from "@/lib/storage.server";
-import { dbOne } from "@/lib/db";
+import { dbOne, getDb } from "@/lib/db";
 import { userFromRequest } from "@/lib/custom-auth.server";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function disposition(name: string) {
+  const fallback = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_") || "download";
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+}
 
 export const Route = createFileRoute("/api/download/$")({
   server: {
@@ -10,28 +17,48 @@ export const Route = createFileRoute("/api/download/$")({
       GET: async ({ params }) => {
         const p = params as { _splat?: string; "*"?: string };
         const orderItemId = p._splat ?? p["*"] ?? "";
+        if (!UUID_RE.test(orderItemId)) return new Response("Bad request", { status: 400 });
+
         const u = await userFromRequest();
         if (!u) return new Response("Unauthorized", { status: 401 });
-        const item = await dbOne<any>(
-          `SELECT oi.product_id, o.user_id, o.status
-           FROM order_items oi JOIN orders o ON o.id = oi.order_id
-           WHERE oi.id = $1`,
-          [orderItemId],
+
+        // Atomically check ownership, payment, expiry and the download limit, then count the download.
+        const res = await getDb().query(
+          `UPDATE order_items oi SET download_count = oi.download_count + 1
+           FROM orders o
+           WHERE oi.id = $1 AND oi.order_id = o.id AND o.user_id = $2
+             AND o.status = 'paid'
+             AND oi.download_count < oi.download_limit
+             AND (oi.download_expires_at IS NULL OR oi.download_expires_at > now())
+           RETURNING oi.product_id`,
+          [orderItemId, u.id],
         );
-        if (!item || item.user_id !== u.id) return new Response("Forbidden", { status: 403 });
-        if (item.status !== "paid") return new Response("Not paid", { status: 403 });
-        const product = await dbOne<any>(
-          "SELECT file_path, file_name FROM products WHERE id = $1",
-          [item.product_id],
-        );
+        if (res.rowCount === 0) {
+          return new Response("Download not available", { status: 403 });
+        }
+
+        const productId = (res.rows[0] as { product_id: string | null } | undefined)?.product_id;
+        const product = productId
+          ? await dbOne<any>("SELECT file_path, file_name FROM products WHERE id = $1", [productId])
+          : null;
         if (!product?.file_path) return new Response("No file", { status: 404 });
+
         try {
           const buf = await readFile(product.file_path);
-          const name = product.file_name ?? "download";
+          const ip = (await import("@tanstack/react-start/server"))
+            .getRequest()
+            .headers.get("x-forwarded-for")
+            ?.split(",")[0]
+            ?.trim();
+          await getDb().query(
+            "INSERT INTO download_logs (order_item_id, user_id, ip) VALUES ($1,$2,$3)",
+            [orderItemId, u.id, ip ?? null],
+          );
           return new Response(new Uint8Array(buf), {
             headers: {
               "Content-Type": "application/octet-stream",
-              "Content-Disposition": `attachment; filename="${name}"`,
+              "Content-Disposition": disposition(product.file_name ?? "download"),
+              "X-Content-Type-Options": "nosniff",
             },
           });
         } catch {

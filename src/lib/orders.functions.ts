@@ -1,7 +1,10 @@
 import * as ordersSupabase from "./orders.supabase";
 import * as ordersCustom from "./orders.custom";
 
-const useCustom = !!process.env["DATABASE_URL"];
+import { CUSTOM_BACKEND } from "./backend";
+
+// Same build-time flag as the rest of the custom backend so client and server agree.
+const useCustom = CUSTOM_BACKEND;
 
 export const quoteCart = useCustom ? ordersCustom.quoteCart : ordersSupabase.quoteCart;
 export const createOrder = useCustom ? ordersCustom.createOrder : ordersSupabase.createOrder;

@@ -10,9 +10,18 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth-context";
 import { getProductsByIds, type PublicProduct } from "./catalog.functions";
+import {
+  apiAccountCart,
+  apiAddWishlist,
+  apiClearCart,
+  apiMergeCart,
+  apiPruneCart,
+  apiRemoveCartItem,
+  apiRemoveWishlist,
+  apiSetCartItem,
+} from "./api";
 
 export type CartLine = { productId: string; quantity: number };
 const LS_KEY = "br_cart_v1";
@@ -20,6 +29,7 @@ const LS_KEY = "br_cart_v1";
 type CartState = {
   lines: CartLine[];
   products: PublicProduct[];
+  ready: boolean;
   loadingProducts: boolean;
   count: number;
   subtotal: number;
@@ -63,38 +73,45 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [lines, setLines] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<Set<string>>(new Set());
+  const [ready, setReady] = useState(false);
   const mergedFor = useRef<string | null>(null);
 
-  // hydrate local cart after mount (guest)
-  useEffect(() => {
-    if (!user) setLines(readLocal());
-  }, [user]);
-
-  // signed-in: merge local → server, then load server cart & wishlist
+  // guest: hydrate the local cart. signed-in: merge local → server, then load server cart & wishlist.
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
       mergedFor.current = null;
+      setLines(readLocal());
       setWishlist(new Set());
+      setReady(true);
       return;
     }
-    if (mergedFor.current === user.id) return;
+    if (mergedFor.current === user.id) {
+      setReady(true);
+      return;
+    }
     mergedFor.current = user.id;
+    setReady(false);
     (async () => {
-      const local = readLocal();
-      if (local.length) {
-        await supabase.from("cart_items").upsert(
-          local.map((l) => ({ user_id: user.id, product_id: l.productId, quantity: l.quantity })),
-          { onConflict: "user_id,product_id" },
-        );
-        writeLocal([]);
+      try {
+        const local = readLocal();
+        if (local.length) {
+          try {
+            await apiMergeCart(local);
+            writeLocal([]);
+          } catch {
+            // e.g. a product from an older catalog; drop the stale local lines and use the server cart.
+            writeLocal([]);
+          }
+        }
+        const data = await apiAccountCart();
+        setLines(data.cart);
+        setWishlist(new Set(data.wishlist));
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setReady(true);
       }
-      const [{ data: cart }, { data: wl }] = await Promise.all([
-        supabase.from("cart_items").select("product_id, quantity").eq("user_id", user.id),
-        supabase.from("wishlist_items").select("product_id").eq("user_id", user.id),
-      ]);
-      setLines((cart ?? []).map((c) => ({ productId: c.product_id, quantity: c.quantity })));
-      setWishlist(new Set((wl ?? []).map((w) => w.product_id)));
     })();
   }, [user, authLoading]);
 
@@ -115,12 +132,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const next = lines.filter((l) => valid.has(l.productId));
       setLines(next);
       if (!user) writeLocal(next);
-      else
-        void supabase
-          .from("cart_items")
-          .delete()
-          .eq("user_id", user.id)
-          .not("product_id", "in", `(${[...valid].map((v) => `"${v}"`).join(",")})`);
+      else void apiPruneCart([...valid]).catch((e) => console.error(e));
     }
   }, [productsQuery.data, ids.length, lines, user]);
 
@@ -131,15 +143,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         writeLocal(next);
         return;
       }
-      if (removed)
-        await supabase.from("cart_items").delete().eq("user_id", user.id).eq("product_id", removed);
-      if (changed)
-        await supabase
-          .from("cart_items")
-          .upsert(
-            { user_id: user.id, product_id: changed.productId, quantity: changed.quantity },
-            { onConflict: "user_id,product_id" },
-          );
+      try {
+        if (removed) await apiRemoveCartItem(removed);
+        if (changed) await apiSetCartItem(changed.productId, changed.quantity);
+      } catch (e) {
+        console.error(e);
+        toast.error("ذخیره سبد خرید ناموفق بود");
+      }
     },
     [user],
   );
@@ -179,7 +189,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(async () => {
     setLines([]);
     writeLocal([]);
-    if (user) await supabase.from("cart_items").delete().eq("user_id", user.id);
+    if (user) {
+      try {
+        await apiClearCart();
+      } catch (e) {
+        console.error(e);
+      }
+    }
     qc.removeQueries({ queryKey: ["cart-products"] });
   }, [user, qc]);
 
@@ -193,20 +209,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (next.has(productId)) {
         next.delete(productId);
         setWishlist(next);
-        const { error } = await supabase
-          .from("wishlist_items")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("product_id", productId);
-        if (error) toast.error("حذف از علاقه‌مندی‌ها ناموفق بود");
+        try {
+          await apiRemoveWishlist(productId);
+        } catch {
+          setWishlist(wishlist);
+          toast.error("حذف از علاقه‌مندی‌ها ناموفق بود");
+        }
       } else {
         next.add(productId);
         setWishlist(next);
-        const { error } = await supabase
-          .from("wishlist_items")
-          .insert({ user_id: user.id, product_id: productId });
-        if (error) toast.error("افزودن به علاقه‌مندی‌ها ناموفق بود");
-        else toast.success("به علاقه‌مندی‌ها اضافه شد");
+        try {
+          await apiAddWishlist(productId);
+          toast.success("به علاقه‌مندی‌ها اضافه شد");
+        } catch {
+          setWishlist(wishlist);
+          toast.error("افزودن به علاقه‌مندی‌ها ناموفق بود");
+        }
       }
       qc.invalidateQueries({ queryKey: ["wishlist"] });
     },
@@ -221,6 +239,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value: CartState = {
     lines,
     products,
+    ready,
     loadingProducts: ids.length > 0 && productsQuery.isPending,
     count: lines.reduce((s, l) => s + l.quantity, 0),
     subtotal,

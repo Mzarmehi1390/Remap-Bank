@@ -9,10 +9,17 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { productSchema } from "@/lib/validation";
 import { formatNumber, formatToman } from "@/lib/format";
 import { adminDeleteProductFile } from "@/lib/orders.functions";
+import {
+  apiAdminDeleteProduct,
+  apiAdminGetProduct,
+  apiAdminListProducts,
+  apiAdminMeta,
+  apiAdminSaveProduct,
+  apiAdminUpload,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/admin/products")({
   component: AdminProducts,
@@ -70,37 +77,16 @@ function AdminProducts() {
 
   const meta = useQuery({
     queryKey: ["admin-meta"],
-    queryFn: async () => {
-      const [c, b, g] = await Promise.all([
-        supabase.from("categories").select("id,name").order("sort_order"),
-        supabase.from("brands").select("id,name").order("sort_order"),
-        supabase.from("product_groups").select("slug,label").order("sort_order"),
-      ]);
-      return { cats: c.data ?? [], brands: b.data ?? [], groups: g.data ?? [] };
-    },
+    queryFn: apiAdminMeta,
   });
   const list = useQuery({
     queryKey: ["admin-products", q],
-    queryFn: async () => {
-      let r = supabase
-        .from("products")
-        .select("id,title,slug,price,status,stock,sold_count,is_featured,file_path")
-        .order("created_at", { ascending: false })
-        .limit(200);
-      const safe = q
-        .trim()
-        .replace(/[%_,()*\\]/g, " ")
-        .trim();
-      if (safe) r = r.ilike("title", `%${safe}%`);
-      const { data, error } = await r;
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => apiAdminListProducts(q),
   });
 
   async function edit(id: string): Promise<void> {
-    const { data, error } = await supabase.from("products").select("*").eq("id", id).single();
-    if (error || !data) return void toast.error("بارگذاری محصول ناموفق بود");
+    const data = await apiAdminGetProduct(id).catch(() => null);
+    if (!data) return void toast.error("بارگذاری محصول ناموفق بود");
     setImgFile(null);
     setDataFile(null);
     setF({
@@ -149,44 +135,10 @@ function AdminProducts() {
         compare_at_price: p.data.compare_at_price ?? null,
         stock: p.data.stock ?? null,
       };
-      let id = f.id;
-      if (id) {
-        const { error } = await supabase.from("products").update(row).eq("id", id);
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.from("products").insert(row).select("id").single();
-        if (error) throw error;
-        id = data.id;
-      }
-      const upd: {
-        image_path?: string;
-        file_path?: string;
-        file_name?: string;
-        file_size?: number;
-      } = {};
-      if (imgFile) {
-        const path = `${id}/${Date.now()}.${imgFile.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-        const { error } = await supabase.storage
-          .from("product-images")
-          .upload(path, imgFile, { upsert: true, contentType: imgFile.type });
-        if (error) throw error;
-        if (f.image_path) await supabase.storage.from("product-images").remove([f.image_path]);
-        upd.image_path = path;
-      }
-      if (dataFile) {
-        const safe = dataFile.name.replace(/[^\w.-]/g, "_");
-        const path = `${id}/${Date.now()}-${safe}`;
-        const { error } = await supabase.storage
-          .from("product-files")
-          .upload(path, dataFile, { upsert: true });
-        if (error) throw error;
-        if (f.file_path) await supabase.storage.from("product-files").remove([f.file_path]);
-        Object.assign(upd, { file_path: path, file_name: dataFile.name, file_size: dataFile.size });
-      }
-      if (Object.keys(upd).length) {
-        const { error } = await supabase.from("products").update(upd).eq("id", id!);
-        if (error) throw error;
-      }
+      const saved = await apiAdminSaveProduct(f.id, row);
+      const id = saved.id;
+      if (imgFile) await apiAdminUpload(id, "image", imgFile);
+      if (dataFile) await apiAdminUpload(id, "file", dataFile);
       toast.success("محصول ذخیره شد");
       setF(null);
       qc.invalidateQueries({ queryKey: ["admin-products"] });
@@ -200,11 +152,13 @@ function AdminProducts() {
 
   async function remove(id: string) {
     if (!confirm("حذف محصول؟ اگر در سفارشی استفاده شده باشد، بایگانی می‌شود.")) return;
-    const { error } = await supabase.from("products").delete().eq("id", id);
-    if (error) {
-      await supabase.from("products").update({ status: "archived" }).eq("id", id);
-      toast.info("محصول در سفارش‌ها استفاده شده و بایگانی شد");
-    } else toast.success("حذف شد");
+    try {
+      const r = await apiAdminDeleteProduct(id);
+      if (r.archived) toast.info("محصول در سفارش‌ها استفاده شده و بایگانی شد");
+      else toast.success("حذف شد");
+    } catch {
+      toast.error("حذف ناموفق بود");
+    }
     qc.invalidateQueries({ queryKey: ["admin-products"] });
   }
 

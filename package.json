@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "bun test",
     "format": "prettier --write ."
   },
   "overrides": {
@@ -57,6 +58,7 @@
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
+    "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
@@ -77,6 +79,7 @@
     "@lovable.dev/vite-tanstack-config": "^2.24.0",
     "@types/bcryptjs": "^3.0.0",
     "@types/node": "^22.16.5",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

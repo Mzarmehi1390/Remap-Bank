@@ -7,8 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/integrations/supabase/client";
 import { couponSchema } from "@/lib/validation";
+import {
+  apiAdminCreateCoupon,
+  apiAdminDeleteCoupon,
+  apiAdminListCoupons,
+  apiAdminToggleCoupon,
+} from "@/lib/api";
 import { formatDate, formatNumber, formatToman, toFa } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/coupons")({ component: AdminCoupons });
@@ -28,14 +33,7 @@ function AdminCoupons() {
   const [f, setF] = useState<typeof empty>(empty);
   const { data, isLoading } = useQuery({
     queryKey: ["admin-coupons"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("coupons")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
+    queryFn: apiAdminListCoupons,
   });
 
   async function create(e: React.FormEvent): Promise<void> {
@@ -48,26 +46,35 @@ function AdminCoupons() {
     if (!p.success) return void toast.error(p.error.issues[0]?.message ?? "نامعتبر");
     if (p.data.type === "percent" && p.data.value > 100)
       return void toast.error("درصد حداکثر ۱۰۰ است");
-    const { error } = await supabase.from("coupons").insert({
-      ...p.data,
-      max_uses: p.data.max_uses ?? null,
-      starts_at: p.data.starts_at ?? null,
-      expires_at: p.data.expires_at ?? null,
-    });
-    if (error)
-      return void toast.error(error.code === "23505" ? "این کد قبلاً وجود دارد" : "ثبت ناموفق بود");
+    try {
+      await apiAdminCreateCoupon({
+        ...p.data,
+        max_uses: p.data.max_uses ?? null,
+        starts_at: p.data.starts_at ?? null,
+        expires_at: p.data.expires_at ?? null,
+      });
+    } catch (e) {
+      return void toast.error((e as Error).message || "ثبت ناموفق بود");
+    }
     toast.success("کد تخفیف ایجاد شد");
     setF(empty);
     qc.invalidateQueries({ queryKey: ["admin-coupons"] });
   }
   async function toggle(id: string, is_active: boolean) {
-    await supabase.from("coupons").update({ is_active }).eq("id", id);
+    try {
+      await apiAdminToggleCoupon(id, is_active);
+    } catch {
+      toast.error("تغییر وضعیت ناموفق بود");
+    }
     qc.invalidateQueries({ queryKey: ["admin-coupons"] });
   }
   async function del(id: string): Promise<void> {
     if (!confirm("حذف کد؟")) return;
-    const { error } = await supabase.from("coupons").delete().eq("id", id);
-    if (error) return void toast.error("کدی که در سفارش استفاده شده قابل حذف نیست؛ غیرفعالش کنید.");
+    try {
+      await apiAdminDeleteCoupon(id);
+    } catch (e) {
+      return void toast.error((e as Error).message || "حذف ناموفق بود");
+    }
     qc.invalidateQueries({ queryKey: ["admin-coupons"] });
   }
 

@@ -4,14 +4,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { mobileSchema, nameSchema, passwordSchema } from "@/lib/validation";
 
 export const Route = createFileRoute("/_authenticated/account/")({ component: ProfilePage });
 
 function ProfilePage() {
-  const { profile, user, refreshProfile } = useAuth();
+  const { profile, user, updateProfile, changePassword: changePw } = useAuth();
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,14 +32,13 @@ function ProfilePage() {
       m = r.data;
     }
     setBusy(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: n.data, mobile: m })
-      .eq("id", user!.id);
+    try {
+      await updateProfile(n.data, m);
+      toast.success("پروفایل ذخیره شد");
+    } catch (e) {
+      toast.error((e as Error).message || "ذخیره ناموفق بود");
+    }
     setBusy(false);
-    if (error) return void toast.error("ذخیره ناموفق بود");
-    toast.success("پروفایل ذخیره شد");
-    await refreshProfile();
   }
 
   async function changePassword(e: React.FormEvent): Promise<void> {
@@ -50,20 +48,14 @@ function ProfilePage() {
     if (!p.success) return void toast.error(p.error.issues[0]?.message);
     if (!user?.email) return void toast.error("ایمیل حساب کاربری یافت نشد");
     setBusy(true);
-    // Re-check the current password before changing it.
-    const { error: reauthError } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: pw.current,
-    });
-    if (reauthError) {
-      setBusy(false);
-      return void toast.error("رمز فعلی اشتباه است");
+    try {
+      await changePw(pw.current, p.data);
+      toast.success("رمز عبور تغییر کرد");
+      setPw({ current: "", next: "" });
+    } catch (e) {
+      toast.error((e as Error).message || "تغییر رمز ناموفق بود");
     }
-    const { error } = await supabase.auth.updateUser({ password: p.data });
     setBusy(false);
-    if (error) return void toast.error("تغییر رمز ناموفق بود");
-    toast.success("رمز عبور تغییر کرد");
-    setPw({ current: "", next: "" });
   }
 
   return (

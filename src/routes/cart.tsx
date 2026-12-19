@@ -23,9 +23,18 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { lines, products, loadingProducts, subtotal, setQuantity, remove, clear, count } =
+  const { lines, products, ready, loadingProducts, subtotal, setQuantity, remove, clear, count } =
     useCart();
   const { user } = useAuth();
+
+  if (!ready) {
+    return (
+      <div className="container-x space-y-3 py-10">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+      </div>
+    );
+  }
 
   if (lines.length === 0) {
     return (

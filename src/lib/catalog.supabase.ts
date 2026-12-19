@@ -87,7 +87,7 @@ export const getCatalogMeta = createServerFn({ method: "GET" }).handler(async ()
 });
 
 export const listProducts = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => listFiltersSchema.parse(d ?? {}))
+  .validator((d: unknown) => listFiltersSchema.parse(d ?? {}))
   .handler(async ({ data }) => {
     const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
     const sb = createPublicClient();
@@ -159,7 +159,7 @@ export const listProducts = createServerFn({ method: "GET" })
   });
 
 export const getProductBySlug = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(160) }).parse(d))
+  .validator((d: unknown) => z.object({ slug: z.string().min(1).max(160) }).parse(d))
   .handler(async ({ data }) => {
     const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
     const sb = createPublicClient();
@@ -190,7 +190,7 @@ export const getProductBySlug = createServerFn({ method: "GET" })
   });
 
 export const getProductsByIds = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(d))
+  .validator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(d))
   .handler(async ({ data }) => {
     if (data.ids.length === 0) return [] as PublicProduct[];
     const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
@@ -254,7 +254,7 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const submitContact = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => contactSchema.parse(d))
+  .validator((d: unknown) => contactSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // basic abuse guard: max 5 messages per hour per mobile/email
