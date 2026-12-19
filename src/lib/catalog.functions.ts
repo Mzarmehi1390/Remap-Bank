@@ -2,8 +2,21 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { contactSchema } from "./validation";
 
-export type CategoryRow = { id: string; slug: string; name: string; subtitle: string | null; description: string | null; sort_order: number };
-export type BrandRow = { id: string; slug: string; name: string; name_en: string | null; sort_order: number };
+export type CategoryRow = {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle: string | null;
+  description: string | null;
+  sort_order: number;
+};
+export type BrandRow = {
+  id: string;
+  slug: string;
+  name: string;
+  name_en: string | null;
+  sort_order: number;
+};
 export type GroupRow = { id: string; slug: string; label: string; sort_order: number };
 
 export type PublicProduct = {
@@ -66,7 +79,11 @@ export const getCatalogMeta = createServerFn({ method: "GET" }).handler(async ()
     sb.from("product_groups").select("*").order("sort_order"),
   ]);
   if (c.error || b.error || g.error) throw new Error("خطا در دریافت اطلاعات دسته‌بندی");
-  return { categories: c.data as CategoryRow[], brands: b.data as BrandRow[], groups: g.data as GroupRow[] };
+  return {
+    categories: c.data as CategoryRow[],
+    brands: b.data as BrandRow[],
+    groups: g.data as GroupRow[],
+  };
 });
 
 export const listProducts = createServerFn({ method: "GET" })
@@ -76,15 +93,26 @@ export const listProducts = createServerFn({ method: "GET" })
     const sb = createPublicClient();
     const pageSize = data.limit ?? PAGE_SIZE;
     const page = data.page ?? 1;
-    let q = sb.from("products_public").select(PRODUCT_SELECT, { count: "exact" }).eq("status", "published");
+    let q = sb
+      .from("products_public")
+      .select(PRODUCT_SELECT, { count: "exact" })
+      .eq("status", "published");
 
     if (data.category) {
-      const { data: cat } = await sb.from("categories").select("id").eq("slug", data.category).maybeSingle();
+      const { data: cat } = await sb
+        .from("categories")
+        .select("id")
+        .eq("slug", data.category)
+        .maybeSingle();
       if (!cat) return { items: [] as PublicProduct[], total: 0, page, pageSize };
       q = q.eq("category_id", cat.id);
     }
     if (data.brand) {
-      const { data: br } = await sb.from("brands").select("id").eq("slug", data.brand).maybeSingle();
+      const { data: br } = await sb
+        .from("brands")
+        .select("id")
+        .eq("slug", data.brand)
+        .maybeSingle();
       if (!br) return { items: [] as PublicProduct[], total: 0, page, pageSize };
       q = q.eq("brand_id", br.id);
     }
@@ -93,12 +121,17 @@ export const listProducts = createServerFn({ method: "GET" })
     if (data.minPrice != null) q = q.gte("price", data.minPrice);
     if (data.maxPrice != null && data.maxPrice > 0) q = q.lte("price", data.maxPrice);
     if (data.q) {
-      const term = data.q.replace(/[%_,()]/g, " ").trim().toLowerCase();
+      const term = data.q
+        .replace(/[%_,()*\\]/g, " ")
+        .trim()
+        .toLowerCase();
       if (term) {
         const words = term.split(/\s+/).filter(Boolean).slice(0, 5);
         for (const w of words) {
           const p = `%${w.replace(/[."]/g, " ")}%`;
-          q = q.or(`title.ilike.${p},model.ilike.${p},vehicle.ilike.${p},slug.ilike.${p},file_name.ilike.${p}`);
+          q = q.or(
+            `title.ilike.${p},model.ilike.${p},vehicle.ilike.${p},slug.ilike.${p},file_name.ilike.${p}`,
+          );
         }
       }
     }
@@ -118,7 +151,10 @@ export const listProducts = createServerFn({ method: "GET" })
     const from = (page - 1) * pageSize;
     const { data: rows, count, error } = await q.range(from, from + pageSize - 1);
     if (error) throw new Error("خطا در دریافت محصولات");
-    const images = await signImagePaths(sb, rows.map((r) => r.image_path));
+    const images = await signImagePaths(
+      sb,
+      rows.map((r) => r.image_path),
+    );
     return { items: rows.map((r) => mapProduct(r, images)), total: count ?? 0, page, pageSize };
   });
 
@@ -143,8 +179,14 @@ export const getProductBySlug = createServerFn({ method: "GET" })
       .neq("id", row.id)
       .order("created_at", { ascending: false })
       .limit(4);
-    const images = await signImagePaths(sb, [row.image_path, ...(related ?? []).map((r) => r.image_path)]);
-    return { product: mapProduct(row, images), related: (related ?? []).map((r) => mapProduct(r, images)) };
+    const images = await signImagePaths(sb, [
+      row.image_path,
+      ...(related ?? []).map((r) => r.image_path),
+    ]);
+    return {
+      product: mapProduct(row, images),
+      related: (related ?? []).map((r) => mapProduct(r, images)),
+    };
   });
 
 export const getProductsByIds = createServerFn({ method: "POST" })
@@ -153,30 +195,60 @@ export const getProductsByIds = createServerFn({ method: "POST" })
     if (data.ids.length === 0) return [] as PublicProduct[];
     const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
     const sb = createPublicClient();
-    const { data: rows, error } = await sb.from("products_public").select(PRODUCT_SELECT).in("id", data.ids).eq("status", "published");
+    const { data: rows, error } = await sb
+      .from("products_public")
+      .select(PRODUCT_SELECT)
+      .in("id", data.ids)
+      .eq("status", "published");
     if (error) throw new Error("خطا در دریافت محصولات");
-    const images = await signImagePaths(sb, rows.map((r) => r.image_path));
+    const images = await signImagePaths(
+      sb,
+      rows.map((r) => r.image_path),
+    );
     return rows.map((r) => mapProduct(r, images));
   });
 
 export const getFaqs = createServerFn({ method: "GET" }).handler(async () => {
   const { createPublicClient } = await import("./supabase-public.server");
   const sb = createPublicClient();
-  const { data, error } = await sb.from("faqs").select("id, question, answer").eq("is_published", true).order("sort_order");
+  const { data, error } = await sb
+    .from("faqs")
+    .select("id, question, answer")
+    .eq("is_published", true)
+    .order("sort_order");
   if (error) throw new Error("خطا در دریافت سوالات");
   return data;
 });
 
-export type StoreSettings = { name: string; tagline: string; phone: string; email: string; telegram: string; instagram: string; address: string };
+export type StoreSettings = {
+  name: string;
+  tagline: string;
+  phone: string;
+  email: string;
+  telegram: string;
+  instagram: string;
+  address: string;
+};
 export type AboutSettings = { title: string; history: string[]; customers: string[] };
 
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
   const { createPublicClient } = await import("./supabase-public.server");
   const sb = createPublicClient();
-  const { data } = await sb.from("site_settings").select("key, value").in("key", ["store", "about"]);
+  const { data } = await sb
+    .from("site_settings")
+    .select("key, value")
+    .in("key", ["store", "about"]);
   const map = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
   return {
-    store: (map["store"] ?? { name: "بانک ریمپ", tagline: "", phone: "", email: "", telegram: "", instagram: "", address: "" }) as StoreSettings,
+    store: (map["store"] ?? {
+      name: "بانک ریمپ",
+      tagline: "",
+      phone: "",
+      email: "",
+      telegram: "",
+      instagram: "",
+      address: "",
+    }) as StoreSettings,
     about: (map["about"] ?? { title: "درباره ما", history: [], customers: [] }) as AboutSettings,
   };
 });
@@ -194,7 +266,8 @@ export const submitContact = createServerFn({ method: "POST" })
         .select("id", { count: "exact", head: true })
         .gte("created_at", since)
         .or(`email.eq.${data.email || "-"},mobile.eq.${data.mobile || "-"}`);
-      if ((count ?? 0) >= 5) return { ok: false as const, error: "تعداد پیام‌های ارسالی زیاد است. کمی بعد تلاش کنید." };
+      if ((count ?? 0) >= 5)
+        return { ok: false as const, error: "تعداد پیام‌های ارسالی زیاد است. کمی بعد تلاش کنید." };
     }
     const { error } = await supabaseAdmin.from("contact_messages").insert({
       name: data.name,

@@ -11,7 +11,10 @@ export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
       { title: "سبد خرید | بانک ریمپ" },
-      { name: "description", content: "سبد خرید فایل‌های ریمپ، داموس و دامپ ایسیو شما در بانک ریمپ." },
+      {
+        name: "description",
+        content: "سبد خرید فایل‌های ریمپ، داموس و دامپ ایسیو شما در بانک ریمپ.",
+      },
       { property: "og:title", content: "سبد خرید | بانک ریمپ" },
       { property: "og:description", content: "بررسی و نهایی‌سازی سفارش فایل‌های ایسیو." },
     ],
@@ -20,7 +23,8 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { lines, products, loadingProducts, subtotal, setQuantity, remove, clear, count } = useCart();
+  const { lines, products, loadingProducts, subtotal, setQuantity, remove, clear, count } =
+    useCart();
   const { user } = useAuth();
 
   if (lines.length === 0) {
@@ -28,7 +32,9 @@ function CartPage() {
       <div className="container-x py-20 text-center">
         <ShoppingCart className="mx-auto size-12 text-muted-foreground" />
         <h1 className="mt-4 text-2xl font-bold">سبد خرید شما خالی است</h1>
-        <p className="mt-2 text-sm text-muted-foreground">از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
+        </p>
         <Button asChild className="mt-6">
           <Link to="/shop" search={{}}>
             رفتن به فروشگاه
@@ -44,7 +50,9 @@ function CartPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           {loadingProducts && products.length === 0
-            ? Array.from({ length: lines.length }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-xl" />)
+            ? Array.from({ length: lines.length }).map((_, i) => (
+                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+              ))
             : lines.map((l) => {
                 const p = products.find((x) => x.id === l.productId);
                 if (!p) return null;
@@ -52,10 +60,21 @@ function CartPage() {
                   <Card key={l.productId}>
                     <CardContent className="flex flex-wrap items-center gap-4 p-4">
                       <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-                        {p.image_url ? <img src={p.image_url} alt={p.title} className="size-full object-cover" loading="lazy" /> : null}
+                        {p.image_url ? (
+                          <img
+                            src={p.image_url}
+                            alt={p.title}
+                            className="size-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : null}
                       </div>
                       <div className="min-w-40 flex-1">
-                        <Link to="/product/$slug" params={{ slug: p.slug }} className="font-semibold hover:text-primary">
+                        <Link
+                          to="/product/$slug"
+                          params={{ slug: p.slug }}
+                          className="font-semibold hover:text-primary"
+                        >
                           {p.title}
                         </Link>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -63,7 +82,13 @@ function CartPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-1 rounded-lg border p-1">
-                        <Button variant="ghost" size="icon" className="size-8" aria-label="کاهش" onClick={() => void setQuantity(l.productId, l.quantity - 1)}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          aria-label="کاهش"
+                          onClick={() => void setQuantity(l.productId, l.quantity - 1)}
+                        >
                           <Minus className="size-4" />
                         </Button>
                         <span className="w-8 text-center num">{toFa(l.quantity)}</span>
@@ -78,8 +103,16 @@ function CartPage() {
                           <Plus className="size-4" />
                         </Button>
                       </div>
-                      <div className="w-32 text-left font-semibold num">{formatToman(p.price * l.quantity)}</div>
-                      <Button variant="ghost" size="icon" aria-label="حذف" className="text-destructive" onClick={() => void remove(l.productId)}>
+                      <div className="w-32 text-left font-semibold num">
+                        {formatToman(p.price * l.quantity)}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="حذف"
+                        className="text-destructive"
+                        onClick={() => void remove(l.productId)}
+                      >
                         <Trash2 className="size-4" />
                       </Button>
                     </CardContent>
@@ -97,7 +130,10 @@ function CartPage() {
               <span className="text-muted-foreground">جمع کل</span>
               <span className="font-semibold num">{formatToman(subtotal)}</span>
             </div>
-            <p className="text-xs text-muted-foreground">کد تخفیف را در مرحله تسویه‌حساب وارد کنید. همه محصولات دیجیتال و بدون هزینه ارسال هستند.</p>
+            <p className="text-xs text-muted-foreground">
+              کد تخفیف را در مرحله تسویه‌حساب وارد کنید. همه محصولات دیجیتال و بدون هزینه ارسال
+              هستند.
+            </p>
             <Button asChild className="w-full" size="lg">
               <Link to="/checkout">{user ? "ادامه و تسویه‌حساب" : "ورود و تسویه‌حساب"}</Link>
             </Button>

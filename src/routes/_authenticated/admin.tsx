@@ -22,31 +22,49 @@ const nav = [
   { to: "/admin/users", label: "کاربران" },
   { to: "/admin/coupons", label: "کدهای تخفیف" },
   { to: "/admin/messages", label: "پیام‌ها" },
+  { to: "/admin/settings", label: "تنظیمات سایت" },
 ] as const;
 
 function AdminLayout() {
   const { isAdmin, loading } = useAuth();
-  if (loading) return <div className="p-10"><Skeleton className="h-40" /></div>;
+  if (loading)
+    return (
+      <div className="p-10">
+        <Skeleton className="h-40" />
+      </div>
+    );
   if (!isAdmin)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4">
         <p>دسترسی به این بخش فقط برای مدیران مجاز است.</p>
-        <Link to="/" className="text-primary">بازگشت به سایت</Link>
+        <Link to="/" className="text-primary">
+          بازگشت به سایت
+        </Link>
       </div>
     );
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b border-border bg-card p-4 md:w-56 md:border-b-0 md:border-l">
-        <Link to="/" className="mb-4 block font-bold text-gradient">بانک ریمپ</Link>
+        <Link to="/" className="mb-4 block font-bold text-gradient">
+          بانک ریمپ
+        </Link>
         <nav className="flex gap-1 overflow-x-auto md:flex-col">
           {nav.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/admin" }} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted" activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}>
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.to === "/admin" }}
+              className="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-muted"
+              activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}
+            >
               {n.label}
             </Link>
           ))}
         </nav>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:p-8"><Outlet /></main>
+      <main className="min-w-0 flex-1 p-4 md:p-8">
+        <Outlet />
+      </main>
     </div>
   );
 }

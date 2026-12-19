@@ -70,7 +70,8 @@ function CallbackPage() {
               <CheckCircle2 className="mx-auto size-12 text-primary" />
               <h1 className="text-xl font-bold">پرداخت با موفقیت انجام شد</h1>
               <p className="text-sm text-muted-foreground">
-                سفارش شماره <span className="num font-semibold">{toFa(result.data.orderNumber ?? "")}</span>
+                سفارش شماره{" "}
+                <span className="num font-semibold">{toFa(result.data.orderNumber ?? "")}</span>
                 {result.data.refId ? (
                   <>
                     {" "}
@@ -86,7 +87,9 @@ function CallbackPage() {
             <>
               <XCircle className="mx-auto size-12 text-destructive" />
               <h1 className="text-xl font-bold">پرداخت ناموفق بود</h1>
-              <p className="text-sm text-muted-foreground">{result.data?.error ?? "تراکنش تأیید نشد."}</p>
+              <p className="text-sm text-muted-foreground">
+                {result.data?.error ?? "تراکنش تأیید نشد."}
+              </p>
               <div className="flex justify-center gap-2">
                 <Button asChild variant="outline">
                   <Link to="/account/orders">سفارش‌های من</Link>

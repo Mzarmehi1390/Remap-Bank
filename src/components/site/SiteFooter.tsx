@@ -1,12 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { Cpu, Mail, Phone, Send } from "lucide-react";
-import { getSiteSettings } from "@/lib/catalog.functions";
 import { toFa } from "@/lib/format";
-
-export function useSiteSettings() {
-  return useQuery({ queryKey: ["site-settings"], queryFn: () => getSiteSettings(), staleTime: 10 * 60_000 });
-}
+import { useSiteSettings } from "@/hooks/use-site-data";
 
 export function SiteFooter() {
   const { data } = useSiteSettings();
@@ -22,17 +17,38 @@ export function SiteFooter() {
             {store?.name ?? "بانک ریمپ"}
           </div>
           <p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">
-            {store?.tagline || "مرجع فایل‌های تخصصی ایسیو"} — فایل ریمپ، داموس و دامپ خام برای ایسیوهای رایج بازار ایران؛ تست‌شده، با دانلود فوری پس از پرداخت.
+            {store?.tagline || "مرجع فایل‌های تخصصی ایسیو"} — فایل ریمپ، داموس و دامپ خام برای
+            ایسیوهای رایج بازار ایران؛ تست‌شده، با دانلود فوری پس از پرداخت.
           </p>
         </div>
         <div>
           <h4 className="font-semibold">دسترسی سریع</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li><Link to="/shop" search={{}} className="hover:text-foreground">فروشگاه</Link></li>
-            <li><Link to="/about" className="hover:text-foreground">درباره ما</Link></li>
-            <li><Link to="/faq" className="hover:text-foreground">سوالات متداول</Link></li>
-            <li><Link to="/terms" className="hover:text-foreground">قوانین و شرایط</Link></li>
-            <li><Link to="/contact" className="hover:text-foreground">ارتباط با ما</Link></li>
+            <li>
+              <Link to="/shop" search={{}} className="hover:text-foreground">
+                فروشگاه
+              </Link>
+            </li>
+            <li>
+              <Link to="/about" className="hover:text-foreground">
+                درباره ما
+              </Link>
+            </li>
+            <li>
+              <Link to="/faq" className="hover:text-foreground">
+                سوالات متداول
+              </Link>
+            </li>
+            <li>
+              <Link to="/terms" className="hover:text-foreground">
+                قوانین و شرایط
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact" className="hover:text-foreground">
+                ارتباط با ما
+              </Link>
+            </li>
           </ul>
         </div>
         <div>
@@ -41,19 +57,30 @@ export function SiteFooter() {
             {store?.phone && (
               <li className="flex items-center gap-2">
                 <Phone className="size-4 text-primary" />
-                <a href={`tel:${store.phone}`} className="num hover:text-foreground" dir="ltr">{toFa(store.phone)}</a>
+                <a href={`tel:${store.phone}`} className="num hover:text-foreground" dir="ltr">
+                  {toFa(store.phone)}
+                </a>
               </li>
             )}
             {store?.email && (
               <li className="flex items-center gap-2">
                 <Mail className="size-4 text-primary" />
-                <a href={`mailto:${store.email}`} className="hover:text-foreground" dir="ltr">{store.email}</a>
+                <a href={`mailto:${store.email}`} className="hover:text-foreground" dir="ltr">
+                  {store.email}
+                </a>
               </li>
             )}
             {store?.telegram && (
               <li className="flex items-center gap-2">
                 <Send className="size-4 text-primary" />
-                <a href={store.telegram} target="_blank" rel="noreferrer" className="hover:text-foreground">تلگرام</a>
+                <a
+                  href={store.telegram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-foreground"
+                >
+                  تلگرام
+                </a>
               </li>
             )}
           </ul>

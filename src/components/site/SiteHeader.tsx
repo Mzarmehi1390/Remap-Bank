@@ -1,20 +1,32 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Cpu, Heart, LogOut, Menu, Package, Search, ShoppingCart, ShieldCheck, User } from "lucide-react";
+import {
+  Cpu,
+  Heart,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  ShoppingCart,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
-import { getCatalogMeta } from "@/lib/catalog.functions";
 import { toFa } from "@/lib/format";
+import { useCatalogMeta } from "@/hooks/use-site-data";
 import { toast } from "sonner";
-
-export function useCatalogMeta() {
-  return useQuery({ queryKey: ["catalog-meta"], queryFn: () => getCatalogMeta(), staleTime: 5 * 60_000 });
-}
 
 const staticLinks = [
   { to: "/about", label: "درباره ما" },
@@ -61,23 +73,43 @@ export function SiteHeader() {
               <Cpu className="text-primary" /> بانک ریمپ
             </SheetTitle>
             <form onSubmit={onSearch} className="mt-4 flex gap-2">
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجوی مدل ایسیو…" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="جستجوی مدل ایسیو…"
+              />
               <Button type="submit" size="icon" aria-label="جستجو">
                 <Search />
               </Button>
             </form>
             <nav className="mt-6 flex flex-col gap-1 text-sm">
-              <Link to="/shop" search={{}} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent">
+              <Link
+                to="/shop"
+                search={{}}
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2 hover:bg-accent"
+              >
                 همه محصولات
               </Link>
               {categories.map((c) => (
-                <Link key={c.id} to="/shop" search={{ category: c.slug }} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent">
+                <Link
+                  key={c.id}
+                  to="/shop"
+                  search={{ category: c.slug }}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-2 hover:bg-accent"
+                >
                   {c.name}
                 </Link>
               ))}
               <div className="my-2 border-t" />
               {staticLinks.map((l) => (
-                <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent">
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-2 hover:bg-accent"
+                >
                   {l.label}
                 </Link>
               ))}
@@ -93,25 +125,49 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-1 text-sm ms-4">
-          <Link to="/shop" search={{}} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+          <Link
+            to="/shop"
+            search={{}}
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            activeProps={{ className: "text-foreground" }}
+          >
             فروشگاه
           </Link>
           {categories.map((c) => (
-            <Link key={c.id} to="/shop" search={{ category: c.slug }} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground">
+            <Link
+              key={c.id}
+              to="/shop"
+              search={{ category: c.slug }}
+              className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            >
               {c.name}
             </Link>
           ))}
           {staticLinks.map((l) => (
-            <Link key={l.to} to={l.to} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+            <Link
+              key={l.to}
+              to={l.to}
+              className="whitespace-nowrap rounded-lg px-3 py-2 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              activeProps={{ className: "text-foreground" }}
+            >
               {l.label}
             </Link>
           ))}
         </nav>
 
-        <form onSubmit={onSearch} className="ms-auto hidden md:flex w-full max-w-xs items-center gap-2">
+        <form
+          onSubmit={onSearch}
+          className="ms-auto hidden md:flex w-full max-w-xs items-center gap-2"
+        >
           <div className="relative w-full">
             <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجوی مدل، خودرو یا ایسیو…" className="pr-9 bg-surface" aria-label="جستجو" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="جستجوی مدل، خودرو یا ایسیو…"
+              className="pr-9 bg-surface"
+              aria-label="جستجو"
+            />
           </div>
         </form>
 
@@ -120,7 +176,9 @@ export function SiteHeader() {
             <Link to="/cart">
               <ShoppingCart />
               {count > 0 && (
-                <span className="absolute -top-1 -left-1 grid min-w-5 h-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground num">{toFa(count)}</span>
+                <span className="absolute -top-1 -left-1 grid min-w-5 h-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground num">
+                  {toFa(count)}
+                </span>
               )}
             </Link>
           </Button>
@@ -131,11 +189,15 @@ export function SiteHeader() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="sm" className="gap-2">
                   <User className="size-4" />
-                  <span className="hidden sm:inline max-w-28 truncate">{profile?.full_name || user.email}</span>
+                  <span className="hidden sm:inline max-w-28 truncate">
+                    {profile?.full_name || user.email}
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel className="truncate text-xs text-muted-foreground">{user.email}</DropdownMenuLabel>
+                <DropdownMenuLabel className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link to="/account">
@@ -163,7 +225,10 @@ export function SiteHeader() {
                   </>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
+                <DropdownMenuItem
+                  onClick={handleSignOut}
+                  className="text-destructive focus:text-destructive"
+                >
                   <LogOut /> خروج
                 </DropdownMenuItem>
               </DropdownMenuContent>

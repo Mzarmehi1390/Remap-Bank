@@ -7,39 +7,75 @@ import { formatToman } from "@/lib/format";
 import type { PublicProduct } from "@/lib/catalog.functions";
 import { cn } from "@/lib/utils";
 
-export function ProductCard({ product, className }: { product: PublicProduct; className?: string }) {
+export function ProductCard({
+  product,
+  className,
+}: {
+  product: PublicProduct;
+  className?: string;
+}) {
   const { add, has, wishlist, toggleWishlist } = useCart();
   const inCart = has(product.id);
   const wished = wishlist.has(product.id);
   const outOfStock = product.stock != null && product.stock <= 0;
-  const discount = product.compare_at_price && product.compare_at_price > product.price ? Math.round(100 - (product.price / product.compare_at_price) * 100) : 0;
+  const discount =
+    product.compare_at_price && product.compare_at_price > product.price
+      ? Math.round(100 - (product.price / product.compare_at_price) * 100)
+      : 0;
 
   return (
-    <article className={cn("card-tech group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-glow", className)}>
-      <Link to="/product/$slug" params={{ slug: product.slug }} className="relative block aspect-[4/3] overflow-hidden bg-surface-2">
+    <article
+      className={cn(
+        "card-tech group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-glow",
+        className,
+      )}
+    >
+      <Link
+        to="/product/$slug"
+        params={{ slug: product.slug }}
+        className="relative block aspect-[4/3] overflow-hidden bg-surface-2"
+      >
         {product.image_url ? (
-          <img src={product.image_url} alt={product.title} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+          <img
+            src={product.image_url}
+            alt={product.title}
+            loading="lazy"
+            className="size-full object-cover transition duration-500 group-hover:scale-105"
+          />
         ) : (
           <div className="grid size-full place-items-center grid-bg">
             <Cpu className="size-14 text-primary/60" strokeWidth={1.2} />
           </div>
         )}
         <div className="absolute top-3 right-3 flex gap-1.5">
-          {product.category && <Badge variant="secondary" className="backdrop-blur">{product.category.name}</Badge>}
-          {discount > 0 && <Badge className="bg-destructive text-destructive-foreground">٪{discount}</Badge>}
+          {product.category && (
+            <Badge variant="secondary" className="backdrop-blur">
+              {product.category.name}
+            </Badge>
+          )}
+          {discount > 0 && (
+            <Badge className="bg-destructive text-destructive-foreground">٪{discount}</Badge>
+          )}
         </div>
       </Link>
       <button
         type="button"
         onClick={() => toggleWishlist(product.id)}
         aria-label={wished ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
-        className={cn("absolute top-3 left-3 grid size-9 place-items-center rounded-full bg-background/70 backdrop-blur transition hover:bg-background", wished && "text-destructive")}
+        className={cn(
+          "absolute top-3 left-3 grid size-9 place-items-center rounded-full bg-background/70 backdrop-blur transition hover:bg-background",
+          wished && "text-destructive",
+        )}
       >
         <Heart className={cn("size-4", wished && "fill-current")} />
       </button>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {product.brand && <span className="font-mono uppercase tracking-wide">{product.brand.name_en ?? product.brand.name}</span>}
+          {product.brand && (
+            <span className="font-mono uppercase tracking-wide">
+              {product.brand.name_en ?? product.brand.name}
+            </span>
+          )}
           {product.vehicle && (
             <>
               <span>•</span>
@@ -47,13 +83,25 @@ export function ProductCard({ product, className }: { product: PublicProduct; cl
             </>
           )}
         </div>
-        <Link to="/product/$slug" params={{ slug: product.slug }} className="line-clamp-2 min-h-[2.75rem] text-sm font-semibold leading-6 hover:text-primary">
+        <Link
+          to="/product/$slug"
+          params={{ slug: product.slug }}
+          className="line-clamp-2 min-h-[2.75rem] text-sm font-semibold leading-6 hover:text-primary"
+        >
           {product.title}
         </Link>
-        {product.model && <p className="truncate font-mono text-xs text-muted-foreground" dir="ltr">{product.model}</p>}
+        {product.model && (
+          <p className="truncate font-mono text-xs text-muted-foreground" dir="ltr">
+            {product.model}
+          </p>
+        )}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div>
-            {discount > 0 && <div className="text-xs text-muted-foreground line-through num">{formatToman(product.compare_at_price)}</div>}
+            {discount > 0 && (
+              <div className="text-xs text-muted-foreground line-through num">
+                {formatToman(product.compare_at_price)}
+              </div>
+            )}
             <div className="font-bold text-primary num">{formatToman(product.price)}</div>
           </div>
           <Button

@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Outlet, Link, createRootRouteWithContext, useRouter, useRouterState, HeadContent, Scripts } from "@tanstack/react-router";
+import {
+  Outlet,
+  Link,
+  createRootRouteWithContext,
+  useRouter,
+  useRouterState,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
@@ -17,7 +25,9 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <p className="font-mono text-7xl font-bold text-gradient">404</p>
         <h2 className="mt-4 text-xl font-semibold">صفحه پیدا نشد</h2>
-        <p className="mt-2 text-sm text-muted-foreground">صفحه‌ای که دنبالش هستید وجود ندارد یا جابه‌جا شده است.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          صفحه‌ای که دنبالش هستید وجود ندارد یا جابه‌جا شده است.
+        </p>
         <Button asChild className="mt-6">
           <Link to="/">بازگشت به خانه</Link>
         </Button>
@@ -36,7 +46,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold">مشکلی پیش آمد</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message || "خطای غیرمنتظره. دوباره تلاش کنید."}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {error.message || "خطای غیرمنتظره. دوباره تلاش کنید."}
+        </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button
             onClick={() => {

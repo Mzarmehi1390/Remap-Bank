@@ -21,7 +21,9 @@ function OrdersPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id, order_number, status, total, discount, created_at, items:order_items(id, title, unit_price, download_count, download_limit, download_expires_at)")
+        .select(
+          "id, order_number, status, total, discount, created_at, items:order_items(id, title, unit_price, download_count, download_limit, download_expires_at)",
+        )
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -41,19 +43,35 @@ function OrdersPage() {
 
   async function retry(orderId: string) {
     try {
-      const r = (await pay({ data: { orderId } } as never)) as { url?: string };
-      if (r?.url) window.location.href = r.url;
+      const r = await pay({ data: { orderId } });
+      if (r.alreadyPaid) {
+        toast.info("این سفارش قبلاً پرداخت شده است");
+        qc.invalidateQueries({ queryKey: ["my-orders"] });
+        return;
+      }
+      if (r.redirectUrl) window.location.href = r.redirectUrl;
+      else toast.error("شروع پرداخت ناموفق بود. دوباره تلاش کنید.");
     } catch (e) {
       toast.error((e as Error).message);
     }
   }
 
-  if (isLoading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>;
+  if (isLoading)
+    return (
+      <div className="space-y-3">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-32 rounded-xl" />
+        ))}
+      </div>
+    );
   if (error) return <p className="text-destructive">بارگذاری سفارش‌ها ناموفق بود.</p>;
   if (!data?.length)
     return (
       <div className="py-12 text-center text-muted-foreground">
-        هنوز سفارشی ثبت نکرده‌اید. <Link to="/shop" search={{}} className="text-primary">رفتن به فروشگاه</Link>
+        هنوز سفارشی ثبت نکرده‌اید.{" "}
+        <Link to="/shop" search={{}} className="text-primary">
+          رفتن به فروشگاه
+        </Link>
       </div>
     );
 
@@ -63,25 +81,38 @@ function OrdersPage() {
         <div key={o.id} className="card-tech p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="font-bold">سفارش #{toFa(o.order_number)}</div>
-            <Badge variant={o.status === "paid" ? "default" : "secondary"}>{orderStatusLabel[o.status]}</Badge>
+            <Badge variant={o.status === "paid" ? "default" : "secondary"}>
+              {orderStatusLabel[o.status]}
+            </Badge>
           </div>
-          <div className="mt-1 text-xs text-muted-foreground">{formatDate(o.created_at)} — مبلغ: {formatToman(o.total)}</div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {formatDate(o.created_at)} — مبلغ: {formatToman(o.total)}
+          </div>
           <ul className="mt-4 divide-y divide-border">
             {o.items.map((it) => {
-              const expired = it.download_expires_at && new Date(it.download_expires_at).getTime() < Date.now();
+              const expired =
+                it.download_expires_at && new Date(it.download_expires_at).getTime() < Date.now();
               const left = it.download_limit - it.download_count;
               return (
-                <li key={it.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <li
+                  key={it.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                >
                   <div>
                     <div>{it.title}</div>
                     {o.status === "paid" && (
                       <div className="text-xs text-muted-foreground">
-                        {toFa(left)} دانلود باقی‌مانده — مهلت تا {formatDate(it.download_expires_at, false)}
+                        {toFa(left)} دانلود باقی‌مانده — مهلت تا{" "}
+                        {formatDate(it.download_expires_at, false)}
                       </div>
                     )}
                   </div>
                   {o.status === "paid" && (
-                    <Button size="sm" disabled={!!expired || left <= 0} onClick={() => download(it.id)}>
+                    <Button
+                      size="sm"
+                      disabled={!!expired || left <= 0}
+                      onClick={() => download(it.id)}
+                    >
                       <Download className="size-4" /> دانلود
                     </Button>
                   )}
@@ -90,7 +121,9 @@ function OrdersPage() {
             })}
           </ul>
           {o.status === "pending_payment" && (
-            <Button size="sm" variant="outline" className="mt-2" onClick={() => retry(o.id)}>پرداخت سفارش</Button>
+            <Button size="sm" variant="outline" className="mt-2" onClick={() => retry(o.id)}>
+              پرداخت سفارش
+            </Button>
           )}
         </div>
       ))}

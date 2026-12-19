@@ -1,18 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { getFaqs } from "@/lib/catalog.functions";
 
 export const Route = createFileRoute("/faq")({
   head: () => ({
     meta: [
       { title: "سوالات متداول | بانک ریمپ" },
-      { name: "description", content: "پاسخ پرسش‌های رایج دربارهٔ خرید، پرداخت و دانلود فایل‌های ایسیو." },
+      {
+        name: "description",
+        content: "پاسخ پرسش‌های رایج دربارهٔ خرید، پرداخت و دانلود فایل‌های ایسیو.",
+      },
       { property: "og:title", content: "سوالات متداول | بانک ریمپ" },
       { property: "og:description", content: "پاسخ پرسش‌های رایج خرید و دانلود." },
     ],
   }),
   loader: () => getFaqs(),
-  errorComponent: () => <div className="container-x py-20 text-center">بارگذاری سوالات ناموفق بود.</div>,
+  errorComponent: () => (
+    <div className="container-x py-20 text-center">بارگذاری سوالات ناموفق بود.</div>
+  ),
   notFoundComponent: () => <div className="container-x py-20 text-center">یافت نشد</div>,
   component: FaqPage,
 });
@@ -26,7 +36,9 @@ function FaqPage() {
         {faqs.map((f) => (
           <AccordionItem key={f.id} value={f.id}>
             <AccordionTrigger className="text-right">{f.question}</AccordionTrigger>
-            <AccordionContent className="leading-7 text-muted-foreground">{f.answer}</AccordionContent>
+            <AccordionContent className="leading-7 text-muted-foreground">
+              {f.answer}
+            </AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>

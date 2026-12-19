@@ -4,7 +4,10 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "قوانین و مقررات | بانک ریمپ" },
-      { name: "description", content: "قوانین خرید، دانلود و استفاده از فایل‌های دیجیتال بانک ریمپ." },
+      {
+        name: "description",
+        content: "قوانین خرید، دانلود و استفاده از فایل‌های دیجیتال بانک ریمپ.",
+      },
       { property: "og:title", content: "قوانین و مقررات | بانک ریمپ" },
       { property: "og:description", content: "شرایط خرید و دانلود فایل‌ها." },
     ],
@@ -26,7 +29,9 @@ function TermsPage() {
     <div className="container-x max-w-3xl py-12">
       <h1 className="text-3xl font-bold">قوانین و مقررات</h1>
       <ol className="mt-8 list-decimal space-y-3 pr-5 leading-8">
-        {rules.map((r) => <li key={r}>{r}</li>)}
+        {rules.map((r) => (
+          <li key={r}>{r}</li>
+        ))}
       </ol>
     </div>
   );

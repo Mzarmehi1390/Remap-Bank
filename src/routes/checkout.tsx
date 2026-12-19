@@ -21,7 +21,10 @@ export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
       { title: "تسویه‌حساب | بانک ریمپ" },
-      { name: "description", content: "نهایی‌سازی سفارش و پرداخت امن فایل‌های ایسیو در بانک ریمپ." },
+      {
+        name: "description",
+        content: "نهایی‌سازی سفارش و پرداخت امن فایل‌های ایسیو در بانک ریمپ.",
+      },
       { property: "og:title", content: "تسویه‌حساب | بانک ریمپ" },
       { property: "og:description", content: "پرداخت امن از طریق درگاه زرین‌پال." },
     ],
@@ -31,7 +34,7 @@ export const Route = createFileRoute("/checkout")({
 
 function CheckoutPage() {
   const { user, profile, loading } = useAuth();
-  const { lines } = useCart();
+  const { lines, clear } = useCart();
   const navigate = useNavigate();
   const quote = useServerFn(quoteCart);
   const create = useServerFn(createOrder);
@@ -45,7 +48,8 @@ function CheckoutPage() {
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    if (!loading && !user) void navigate({ to: "/auth", search: { redirect: "/checkout" }, replace: true });
+    if (!loading && !user)
+      void navigate({ to: "/auth", search: { redirect: "/checkout" }, replace: true });
   }, [user, loading, navigate]);
 
   useEffect(() => {
@@ -59,15 +63,25 @@ function CheckoutPage() {
   const items = lines.map((l) => ({ productId: l.productId, quantity: l.quantity }));
   const quoteQuery = useQuery({
     queryKey: ["quote", items, appliedCoupon],
-    queryFn: () => quote({ data: { items, ...(appliedCoupon ? { couponCode: appliedCoupon } : {}) } }),
+    queryFn: () =>
+      quote({ data: { items, ...(appliedCoupon ? { couponCode: appliedCoupon } : {}) } }),
     enabled: !!user && items.length > 0,
   });
 
   const submit = useMutation({
     mutationFn: async () => {
-      const parsed = checkoutSchema.safeParse({ customerName: name, customerMobile: mobile, customerEmail: email, note, couponCode: appliedCoupon || undefined });
-      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است");
+      const parsed = checkoutSchema.safeParse({
+        customerName: name,
+        customerMobile: mobile,
+        customerEmail: email,
+        note,
+        couponCode: appliedCoupon || undefined,
+      });
+      if (!parsed.success)
+        throw new Error(parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است");
       const order = await create({ data: { ...parsed.data, items } });
+      // The server already removed the cart rows; clear the in-memory cart too.
+      await clear();
       const res = await pay({ data: { orderId: order.orderId } });
       if (res.alreadyPaid) {
         void navigate({ to: "/account/orders" });
@@ -121,24 +135,50 @@ function CheckoutPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="c-name">نام و نام خانوادگی</Label>
-                <Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} required />
+                <Input
+                  id="c-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="c-mobile">شماره موبایل</Label>
-                <Input id="c-mobile" dir="ltr" inputMode="numeric" placeholder="09121234567" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
+                <Input
+                  id="c-mobile"
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder="09121234567"
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  required
+                />
               </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="c-email">ایمیل (اختیاری)</Label>
-              <Input id="c-email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input
+                id="c-email"
+                type="email"
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="c-note">توضیحات سفارش (اختیاری)</Label>
-              <Textarea id="c-note" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+              <Textarea
+                id="c-note"
+                rows={3}
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
             </div>
             <p className="flex items-start gap-2 rounded-lg bg-surface p-3 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-              محصولات کاملاً دیجیتال هستند؛ بلافاصله پس از پرداخت موفق، لینک دانلود در بخش «سفارش‌ها و دانلودها» فعال می‌شود.
+              محصولات کاملاً دیجیتال هستند؛ بلافاصله پس از پرداخت موفق، لینک دانلود در بخش «سفارش‌ها
+              و دانلودها» فعال می‌شود.
             </p>
           </CardContent>
         </Card>
@@ -170,8 +210,17 @@ function CheckoutPage() {
                   ))}
                 </ul>
                 <div className="flex gap-2">
-                  <Input placeholder="کد تخفیف" dir="ltr" value={coupon} onChange={(e) => setCoupon(e.target.value)} />
-                  <Button type="button" variant="secondary" onClick={() => setAppliedCoupon(coupon.trim().toUpperCase())}>
+                  <Input
+                    placeholder="کد تخفیف"
+                    dir="ltr"
+                    value={coupon}
+                    onChange={(e) => setCoupon(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setAppliedCoupon(coupon.trim().toUpperCase())}
+                  >
                     اعمال
                   </Button>
                 </div>
@@ -193,8 +242,14 @@ function CheckoutPage() {
                     <span className="num">{formatToman(q?.total ?? 0)}</span>
                   </div>
                 </div>
-                <Button type="submit" size="lg" className="w-full" disabled={submit.isPending || blocking}>
-                  {submit.isPending && <Loader2 className="size-4 animate-spin" />} پرداخت با زرین‌پال
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={submit.isPending || blocking}
+                >
+                  {submit.isPending && <Loader2 className="size-4 animate-spin" />} پرداخت با
+                  زرین‌پال
                 </Button>
               </>
             )}

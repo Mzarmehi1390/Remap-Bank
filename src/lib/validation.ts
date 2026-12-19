@@ -3,7 +3,9 @@ import { z } from "zod";
 export const mobileRegex = /^09\d{9}$/;
 
 export const normalizeDigits = (s: string) =>
-  s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  s
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
 export const emailSchema = z.string().trim().email("ایمیل معتبر نیست").max(255);
 export const passwordSchema = z.string().min(8, "رمز عبور حداقل ۸ کاراکتر باشد").max(72);
@@ -19,7 +21,10 @@ export const signUpSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
 });
-export const signInSchema = z.object({ email: emailSchema, password: z.string().min(1, "رمز عبور را وارد کنید") });
+export const signInSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "رمز عبور را وارد کنید"),
+});
 
 export const checkoutSchema = z.object({
   customerName: nameSchema,
@@ -32,14 +37,19 @@ export const checkoutSchema = z.object({
 export const contactSchema = z.object({
   name: nameSchema,
   email: emailSchema.optional().or(z.literal("")),
-  mobile: z.string().trim().max(20).optional().or(z.literal("")),
+  mobile: z.union([mobileSchema, z.literal("")]).optional(),
   subject: z.string().trim().max(150).optional(),
   message: z.string().trim().min(10, "پیام حداقل ۱۰ کاراکتر باشد").max(2000),
 });
 
 export const productSchema = z.object({
   title: z.string().trim().min(3).max(200),
-  slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9\u0600-\u06FF-]+$/, "اسلاگ فقط حروف کوچک، عدد و خط تیره"),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .regex(/^[a-z0-9\u0600-\u06FF-]+$/, "اسلاگ فقط حروف کوچک، عدد و خط تیره"),
   description: z.string().trim().max(5000).optional().or(z.literal("")),
   category_id: z.string().uuid("دسته‌بندی را انتخاب کنید"),
   brand_id: z.string().uuid("برند را انتخاب کنید"),
@@ -56,7 +66,12 @@ export const productSchema = z.object({
 });
 
 export const couponSchema = z.object({
-  code: z.string().trim().min(3).max(40).transform((s) => s.toUpperCase()),
+  code: z
+    .string()
+    .trim()
+    .min(3)
+    .max(40)
+    .transform((s) => s.toUpperCase()),
   type: z.enum(["percent", "fixed"]),
   value: z.coerce.number().int().min(1),
   min_total: z.coerce.number().int().min(0).default(0),

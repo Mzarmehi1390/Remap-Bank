@@ -8,11 +8,16 @@ function host(sandbox: boolean) {
 
 export function getMerchantId(): string {
   const id = process.env["ZARINPAL_MERCHANT_ID"];
-  if (!id || id.trim().length < 30) throw new GatewayError("درگاه پرداخت پیکربندی نشده است. شناسه پذیرنده زرین‌پال ثبت نشده.");
+  if (!id || id.trim().length < 30)
+    throw new GatewayError("درگاه پرداخت پیکربندی نشده است. شناسه پذیرنده زرین‌پال ثبت نشده.");
   return id.trim();
 }
 
-async function call(sandbox: boolean, path: "request" | "verify", payload: Record<string, unknown>) {
+async function call(
+  sandbox: boolean,
+  path: "request" | "verify",
+  payload: Record<string, unknown>,
+) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 15000);
   try {
@@ -22,7 +27,10 @@ async function call(sandbox: boolean, path: "request" | "verify", payload: Recor
       body: JSON.stringify(payload),
       signal: ctrl.signal,
     });
-    const json = (await res.json().catch(() => ({}))) as { data?: Record<string, unknown> | []; errors?: Record<string, unknown> | [] };
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: Record<string, unknown> | [];
+      errors?: Record<string, unknown> | [];
+    };
     return json;
   } catch (e) {
     console.error("[zarinpal] network error", e);
@@ -59,8 +67,16 @@ export async function zarinpalRequest(opts: {
   return { authority, redirectUrl: `${host(opts.sandbox)}/pg/StartPay/${authority}`, raw: json };
 }
 
-export async function zarinpalVerify(opts: { sandbox: boolean; amount: number; authority: string }) {
-  const json = await call(opts.sandbox, "verify", { merchant_id: getMerchantId(), amount: opts.amount, authority: opts.authority });
+export async function zarinpalVerify(opts: {
+  sandbox: boolean;
+  amount: number;
+  authority: string;
+}) {
+  const json = await call(opts.sandbox, "verify", {
+    merchant_id: getMerchantId(),
+    amount: opts.amount,
+    authority: opts.authority,
+  });
   const data = (Array.isArray(json.data) ? {} : json.data) ?? {};
   const code = Number(data["code"]);
   const ok = code === 100 || code === 101;

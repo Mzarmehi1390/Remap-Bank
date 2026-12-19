@@ -26,14 +26,22 @@ function Dashboard() {
       <h1 className="text-2xl font-bold">داشبورد</h1>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(([l, v]) => (
-          <div key={l} className="card-tech p-4"><div className="text-xs text-muted-foreground">{l}</div><div className="mt-1 text-lg font-bold">{v}</div></div>
+          <div key={l} className="card-tech p-4">
+            <div className="text-xs text-muted-foreground">{l}</div>
+            <div className="mt-1 text-lg font-bold">{v}</div>
+          </div>
         ))}
       </div>
       <div className="card-tech p-4">
         <div className="mb-3 text-sm font-semibold">فروش ۳۰ روز اخیر</div>
         <div className="flex h-32 items-end gap-1">
           {data.daily.map((d) => (
-            <div key={d.date} title={`${d.date}: ${formatToman(d.total)}`} className="flex-1 rounded-t bg-primary/70" style={{ height: `${(d.total / max) * 100}%`, minHeight: 2 }} />
+            <div
+              key={d.date}
+              title={`${d.date}: ${formatToman(d.total)}`}
+              className="flex-1 rounded-t bg-primary/70"
+              style={{ height: `${(d.total / max) * 100}%`, minHeight: 2 }}
+            />
           ))}
         </div>
       </div>
@@ -43,7 +51,11 @@ function Dashboard() {
           <tbody>
             {data.recent.map((o) => (
               <tr key={o.id} className="border-t border-border">
-                <td className="py-2">#{toFa(o.order_number)}</td><td>{o.customer_name}</td><td>{formatToman(o.total)}</td><td>{orderStatusLabel[o.status]}</td><td className="text-xs text-muted-foreground">{formatDate(o.created_at)}</td>
+                <td className="py-2">#{toFa(o.order_number)}</td>
+                <td>{o.customer_name}</td>
+                <td>{formatToman(o.total)}</td>
+                <td>{orderStatusLabel[o.status]}</td>
+                <td className="text-xs text-muted-foreground">{formatDate(o.created_at)}</td>
               </tr>
             ))}
           </tbody>

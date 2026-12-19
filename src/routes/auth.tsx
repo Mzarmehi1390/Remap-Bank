@@ -12,16 +12,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { signInSchema, signUpSchema, emailSchema } from "@/lib/validation";
 
-const searchSchema = z.object({ redirect: z.string().max(200).optional(), mode: z.enum(["signin", "signup"]).optional() });
+const searchSchema = z.object({
+  redirect: z.string().max(200).optional(),
+  mode: z.enum(["signin", "signup"]).optional(),
+});
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => searchSchema.parse(s),
   head: () => ({
     meta: [
       { title: "ورود و ثبت‌نام | بانک ریمپ" },
-      { name: "description", content: "ورود یا ساخت حساب کاربری در بانک ریمپ برای خرید و دانلود فایل‌های ایسیو." },
+      {
+        name: "description",
+        content: "ورود یا ساخت حساب کاربری در بانک ریمپ برای خرید و دانلود فایل‌های ایسیو.",
+      },
       { property: "og:title", content: "ورود و ثبت‌نام | بانک ریمپ" },
-      { property: "og:description", content: "حساب کاربری بانک ریمپ؛ دسترسی به سفارش‌ها و دانلودها." },
+      {
+        property: "og:description",
+        content: "حساب کاربری بانک ریمپ؛ دسترسی به سفارش‌ها و دانلودها.",
+      },
     ],
   }),
   component: AuthPage,
@@ -30,9 +39,11 @@ export const Route = createFileRoute("/auth")({
 function friendly(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "ایمیل یا رمز عبور اشتباه است";
-  if (m.includes("already registered") || m.includes("user already")) return "این ایمیل قبلاً ثبت شده است";
+  if (m.includes("already registered") || m.includes("user already"))
+    return "این ایمیل قبلاً ثبت شده است";
   if (m.includes("email not confirmed")) return "ایمیل شما هنوز تأیید نشده است";
-  if (m.includes("rate limit") || m.includes("too many")) return "تعداد تلاش‌ها زیاد است، کمی بعد دوباره تلاش کنید";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return "تعداد تلاش‌ها زیاد است، کمی بعد دوباره تلاش کنید";
   return message;
 }
 
@@ -56,7 +67,9 @@ function AuthPage() {
             <Cpu />
           </span>
           <h1 className="mt-3 text-2xl font-bold">حساب کاربری بانک ریمپ</h1>
-          <p className="mt-1 text-sm text-muted-foreground">برای خرید و دانلود فایل‌ها وارد شوید.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            برای خرید و دانلود فایل‌ها وارد شوید.
+          </p>
         </div>
         <Card>
           <CardContent className="p-5">
@@ -75,7 +88,11 @@ function AuthPage() {
           </CardContent>
         </Card>
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          با ورود، <Link to="/terms" className="text-primary hover:underline">قوانین و مقررات</Link> را می‌پذیرید.
+          با ورود،{" "}
+          <Link to="/terms" className="text-primary hover:underline">
+            قوانین و مقررات
+          </Link>{" "}
+          را می‌پذیرید.
         </p>
       </div>
     </div>
@@ -109,7 +126,9 @@ function SignInForm() {
       return;
     }
     setResetting(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${window.location.origin}/account` });
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
     setResetting(false);
     if (error) toast.error(friendly(error.message));
     else toast.success("لینک بازیابی رمز عبور به ایمیل شما ارسال شد");
@@ -119,16 +138,38 @@ function SignInForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="si-email">ایمیل</Label>
-        <Input id="si-email" type="email" dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Input
+          id="si-email"
+          type="email"
+          dir="ltr"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="si-pass">رمز عبور</Label>
-        <Input id="si-pass" type="password" dir="ltr" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <Input
+          id="si-pass"
+          type="password"
+          dir="ltr"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
       </div>
       <Button type="submit" className="w-full" disabled={busy}>
         {busy && <Loader2 className="size-4 animate-spin" />} ورود
       </Button>
-      <Button type="button" variant="link" className="w-full text-xs" onClick={() => void onReset()} disabled={resetting}>
+      <Button
+        type="button"
+        variant="link"
+        className="w-full text-xs"
+        onClick={() => void onReset()}
+        disabled={resetting}
+      >
         رمز عبور را فراموش کرده‌اید؟
       </Button>
     </form>
@@ -152,7 +193,10 @@ function SignUpForm() {
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
-      options: { emailRedirectTo: `${window.location.origin}/account`, data: { full_name: parsed.data.fullName } },
+      options: {
+        emailRedirectTo: `${window.location.origin}/account`,
+        data: { full_name: parsed.data.fullName },
+      },
     });
     setBusy(false);
     if (error) {
@@ -167,15 +211,36 @@ function SignUpForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="su-name">نام و نام خانوادگی</Label>
-        <Input id="su-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+        <Input
+          id="su-name"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          required
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="su-email">ایمیل</Label>
-        <Input id="su-email" type="email" dir="ltr" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Input
+          id="su-email"
+          type="email"
+          dir="ltr"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="su-pass">رمز عبور</Label>
-        <Input id="su-pass" type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <Input
+          id="su-pass"
+          type="password"
+          dir="ltr"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
         <p className="text-xs text-muted-foreground">حداقل ۸ کاراکتر.</p>
       </div>
       <Button type="submit" className="w-full" disabled={busy}>

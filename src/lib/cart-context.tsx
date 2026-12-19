@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +39,17 @@ function readLocal(): CartLine[] {
   try {
     const raw = window.localStorage.getItem(LS_KEY);
     const parsed = raw ? (JSON.parse(raw) as CartLine[]) : [];
-    return Array.isArray(parsed) ? parsed.filter((l) => typeof l.productId === "string" && l.quantity > 0) : [];
+    return Array.isArray(parsed)
+      ? parsed
+          .filter(
+            (l) =>
+              l &&
+              typeof l.productId === "string" &&
+              typeof l.quantity === "number" &&
+              l.quantity > 0,
+          )
+          .map((l) => ({ productId: l.productId, quantity: Math.min(10, Math.floor(l.quantity)) }))
+      : [];
   } catch {
     return [];
   }
@@ -96,7 +115,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const next = lines.filter((l) => valid.has(l.productId));
       setLines(next);
       if (!user) writeLocal(next);
-      else void supabase.from("cart_items").delete().eq("user_id", user.id).not("product_id", "in", `(${[...valid].join(",")})`);
+      else
+        void supabase
+          .from("cart_items")
+          .delete()
+          .eq("user_id", user.id)
+          .not("product_id", "in", `(${[...valid].map((v) => `"${v}"`).join(",")})`);
     }
   }, [productsQuery.data, ids.length, lines, user]);
 
@@ -107,8 +131,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         writeLocal(next);
         return;
       }
-      if (removed) await supabase.from("cart_items").delete().eq("user_id", user.id).eq("product_id", removed);
-      if (changed) await supabase.from("cart_items").upsert({ user_id: user.id, product_id: changed.productId, quantity: changed.quantity }, { onConflict: "user_id,product_id" });
+      if (removed)
+        await supabase.from("cart_items").delete().eq("user_id", user.id).eq("product_id", removed);
+      if (changed)
+        await supabase
+          .from("cart_items")
+          .upsert(
+            { user_id: user.id, product_id: changed.productId, quantity: changed.quantity },
+            { onConflict: "user_id,product_id" },
+          );
     },
     [user],
   );
@@ -117,18 +148,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
     async (productId: string, quantity = 1) => {
       const existing = lines.find((l) => l.productId === productId);
       const line = { productId, quantity: Math.min(10, (existing?.quantity ?? 0) + quantity) };
-      const next = existing ? lines.map((l) => (l.productId === productId ? line : l)) : [...lines, line];
+      const next = existing
+        ? lines.map((l) => (l.productId === productId ? line : l))
+        : [...lines, line];
       await persist(next, line);
       toast.success("به سبد خرید اضافه شد");
     },
     [lines, persist],
   );
-  const remove = useCallback(async (productId: string) => persist(lines.filter((l) => l.productId !== productId), undefined, productId), [lines, persist]);
+  const remove = useCallback(
+    async (productId: string) =>
+      persist(
+        lines.filter((l) => l.productId !== productId),
+        undefined,
+        productId,
+      ),
+    [lines, persist],
+  );
   const setQuantity = useCallback(
     async (productId: string, quantity: number) => {
       if (quantity <= 0) return remove(productId);
       const line = { productId, quantity: Math.min(10, quantity) };
-      await persist(lines.map((l) => (l.productId === productId ? line : l)), line);
+      await persist(
+        lines.map((l) => (l.productId === productId ? line : l)),
+        line,
+      );
     },
     [lines, persist, remove],
   );
@@ -149,12 +193,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (next.has(productId)) {
         next.delete(productId);
         setWishlist(next);
-        const { error } = await supabase.from("wishlist_items").delete().eq("user_id", user.id).eq("product_id", productId);
+        const { error } = await supabase
+          .from("wishlist_items")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("product_id", productId);
         if (error) toast.error("حذف از علاقه‌مندی‌ها ناموفق بود");
       } else {
         next.add(productId);
         setWishlist(next);
-        const { error } = await supabase.from("wishlist_items").insert({ user_id: user.id, product_id: productId });
+        const { error } = await supabase
+          .from("wishlist_items")
+          .insert({ user_id: user.id, product_id: productId });
         if (error) toast.error("افزودن به علاقه‌مندی‌ها ناموفق بود");
         else toast.success("به علاقه‌مندی‌ها اضافه شد");
       }
@@ -163,7 +213,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [user, wishlist, qc],
   );
 
-  const subtotal = lines.reduce((s, l) => s + (products.find((p) => p.id === l.productId)?.price ?? 0) * l.quantity, 0);
+  const subtotal = lines.reduce(
+    (s, l) => s + (products.find((p) => p.id === l.productId)?.price ?? 0) * l.quantity,
+    0,
+  );
 
   const value: CartState = {
     lines,

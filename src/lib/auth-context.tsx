@@ -2,7 +2,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-type Profile = { id: string; email: string | null; full_name: string | null; mobile: string | null; is_active: boolean };
+type Profile = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  mobile: string | null;
+  is_active: boolean;
+};
 
 type AuthState = {
   user: User | null;
@@ -24,11 +30,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function loadExtras(userId: string) {
     const [p, r] = await Promise.all([
-      supabase.from("profiles").select("id, email, full_name, mobile, is_active").eq("id", userId).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("id, email, full_name, mobile, is_active")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId)
+        .eq("role", "admin")
+        .maybeSingle(),
     ]);
-    setProfile((p.data as Profile | null) ?? null);
+    const prof = (p.data as Profile | null) ?? null;
+    setProfile(prof);
     setIsAdmin(!!r.data);
+    if (prof && prof.is_active === false) {
+      void supabase.auth.signOut();
+    }
   }
 
   useEffect(() => {
@@ -44,13 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
         setIsAdmin(false);
-        if (event !== "INITIAL_SESSION" || true) setLoading(false);
+        setLoading(false);
       }
     });
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       setSession(data.session);
-      if (data.session?.user) void loadExtras(data.session.user.id).finally(() => mounted && setLoading(false));
+      if (data.session?.user)
+        void loadExtras(data.session.user.id).finally(() => mounted && setLoading(false));
       else setLoading(false);
     });
     return () => {

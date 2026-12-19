@@ -24,12 +24,20 @@ function AccountLayout() {
       <h1 className="text-2xl font-bold">حساب کاربری</h1>
       <nav className="mt-6 flex flex-wrap gap-2 border-b border-border pb-3">
         {tabs.map((t) => (
-          <Link key={t.to} to={t.to} activeOptions={{ exact: true }} className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted" activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}>
+          <Link
+            key={t.to}
+            to={t.to}
+            activeOptions={{ exact: true }}
+            className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
+            activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}
+          >
             {t.label}
           </Link>
         ))}
       </nav>
-      <div className="mt-6"><Outlet /></div>
+      <div className="mt-6">
+        <Outlet />
+      </div>
     </div>
   );
 }
