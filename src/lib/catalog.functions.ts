@@ -1,6 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { contactSchema } from "./validation";
+import { dbQuery, dbOne } from "./db";
+import { storageUrl } from "./storage.server";
+import * as catalogSupabase from "./catalog.supabase";
 
 export type CategoryRow = {
   id: string;
@@ -61,65 +65,92 @@ export const listFiltersSchema = z.object({
 });
 export type ListFilters = z.infer<typeof listFiltersSchema>;
 
-const PRODUCT_SELECT =
-  "id, slug, title, description, category_id, brand_id, model, vehicle, group_slugs, price, compare_at_price, stock, sold_count, status, is_featured, image_path, file_name, file_size, download_limit, download_days, created_at, category:categories(slug, name), brand:brands(slug, name, name_en)";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapProduct(row: any, images: Record<string, string>): PublicProduct {
-  const { image_path, ...rest } = row;
-  return { ...rest, image_url: image_path ? (images[image_path] ?? null) : null };
+function mapProduct(row: any): PublicProduct {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    category_id: row.category_id,
+    brand_id: row.brand_id,
+    model: row.model,
+    vehicle: row.vehicle,
+    group_slugs: row.group_slugs ?? [],
+    price: Number(row.price),
+    compare_at_price: row.compare_at_price == null ? null : Number(row.compare_at_price),
+    stock: row.stock,
+    sold_count: row.sold_count,
+    status: row.status,
+    is_featured: row.is_featured,
+    image_url: row.image_path ? storageUrl(row.image_path) : null,
+    file_name: row.file_name,
+    file_size: row.file_size == null ? null : Number(row.file_size),
+    download_limit: row.download_limit,
+    download_days: row.download_days,
+    created_at: row.created_at,
+    category: row.category_slug ? { slug: row.category_slug, name: row.category_name } : null,
+    brand: row.brand_slug
+      ? { slug: row.brand_slug, name: row.brand_name, name_en: row.brand_name_en }
+      : null,
+  };
 }
 
-export const getCatalogMeta = createServerFn({ method: "GET" }).handler(async () => {
-  const { createPublicClient } = await import("./supabase-public.server");
-  const sb = createPublicClient();
+const PRODUCT_SELECT_SQL = `
+  p.id, p.slug, p.title, p.description, p.category_id, p.brand_id, p.model, p.vehicle, p.group_slugs,
+  p.price, p.compare_at_price, p.stock, p.sold_count, p.status, p.is_featured, p.image_path, p.file_name,
+  p.file_size, p.download_limit, p.download_days, p.created_at,
+  c.slug AS category_slug, c.name AS category_name,
+  b.slug AS brand_slug, b.name AS brand_name, b.name_en AS brand_name_en
+  FROM products p
+  LEFT JOIN categories c ON c.id = p.category_id
+  LEFT JOIN brands b ON b.id = p.brand_id`;
+
+export const pgGetCatalogMeta = createServerFn({ method: "GET" }).handler(async () => {
   const [c, b, g] = await Promise.all([
-    sb.from("categories").select("*").order("sort_order"),
-    sb.from("brands").select("*").order("sort_order"),
-    sb.from("product_groups").select("*").order("sort_order"),
+    dbQuery<CategoryRow>(
+      "SELECT id, slug, name, subtitle, description, sort_order FROM categories ORDER BY sort_order",
+    ),
+    dbQuery<BrandRow>("SELECT id, slug, name, name_en, sort_order FROM brands ORDER BY sort_order"),
+    dbQuery<GroupRow>("SELECT id, slug, label, sort_order FROM product_groups ORDER BY sort_order"),
   ]);
-  if (c.error || b.error || g.error) throw new Error("خطا در دریافت اطلاعات دسته‌بندی");
-  return {
-    categories: c.data as CategoryRow[],
-    brands: b.data as BrandRow[],
-    groups: g.data as GroupRow[],
-  };
+  return { categories: c, brands: b, groups: g };
 });
 
-export const listProducts = createServerFn({ method: "GET" })
+export const pgListProducts = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => listFiltersSchema.parse(d ?? {}))
   .handler(async ({ data }) => {
-    const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
-    const sb = createPublicClient();
     const pageSize = data.limit ?? PAGE_SIZE;
     const page = data.page ?? 1;
-    let q = sb
-      .from("products_public")
-      .select(PRODUCT_SELECT, { count: "exact" })
-      .eq("status", "published");
+    const params: any[] = [];
+    const where: string[] = ["p.status = 'published'"];
 
     if (data.category) {
-      const { data: cat } = await sb
-        .from("categories")
-        .select("id")
-        .eq("slug", data.category)
-        .maybeSingle();
+      const cat = await dbOne<{ id: string }>("SELECT id FROM categories WHERE slug = $1", [
+        data.category,
+      ]);
       if (!cat) return { items: [] as PublicProduct[], total: 0, page, pageSize };
-      q = q.eq("category_id", cat.id);
+      params.push(cat.id);
+      where.push(`p.category_id = $${params.length}`);
     }
     if (data.brand) {
-      const { data: br } = await sb
-        .from("brands")
-        .select("id")
-        .eq("slug", data.brand)
-        .maybeSingle();
+      const br = await dbOne<{ id: string }>("SELECT id FROM brands WHERE slug = $1", [data.brand]);
       if (!br) return { items: [] as PublicProduct[], total: 0, page, pageSize };
-      q = q.eq("brand_id", br.id);
+      params.push(br.id);
+      where.push(`p.brand_id = $${params.length}`);
     }
-    if (data.group) q = q.contains("group_slugs", [data.group]);
-    if (data.featured) q = q.eq("is_featured", true);
-    if (data.minPrice != null) q = q.gte("price", data.minPrice);
-    if (data.maxPrice != null && data.maxPrice > 0) q = q.lte("price", data.maxPrice);
+    if (data.group) {
+      params.push(data.group);
+      where.push(`$${params.length} = ANY(p.group_slugs)`);
+    }
+    if (data.featured) where.push("p.is_featured = true");
+    if (data.minPrice != null) {
+      params.push(data.minPrice);
+      where.push(`p.price >= $${params.length}`);
+    }
+    if (data.maxPrice != null && data.maxPrice > 0) {
+      params.push(data.maxPrice);
+      where.push(`p.price <= $${params.length}`);
+    }
     if (data.q) {
       const term = data.q
         .replace(/[%_,()*\\]/g, " ")
@@ -127,97 +158,83 @@ export const listProducts = createServerFn({ method: "GET" })
         .toLowerCase();
       if (term) {
         const words = term.split(/\s+/).filter(Boolean).slice(0, 5);
+        const ors: string[] = [];
         for (const w of words) {
           const p = `%${w.replace(/[."]/g, " ")}%`;
-          q = q.or(
-            `title.ilike.${p},model.ilike.${p},vehicle.ilike.${p},slug.ilike.${p},file_name.ilike.${p}`,
+          params.push(p);
+          const idx = params.length;
+          ors.push(
+            `(p.title ILIKE $${idx} OR p.model ILIKE $${idx} OR p.vehicle ILIKE $${idx} OR p.slug ILIKE $${idx} OR p.file_name ILIKE $${idx})`,
           );
         }
+        if (ors.length) where.push(ors.map((o) => `(${o})`).join(" AND "));
       }
     }
+
+    const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+    let orderBy = "p.is_featured DESC, p.created_at DESC";
     switch (data.sort) {
       case "price_asc":
-        q = q.order("price", { ascending: true });
+        orderBy = "p.price ASC";
         break;
       case "price_desc":
-        q = q.order("price", { ascending: false });
+        orderBy = "p.price DESC";
         break;
       case "popular":
-        q = q.order("sold_count", { ascending: false }).order("created_at", { ascending: false });
+        orderBy = "p.sold_count DESC, p.created_at DESC";
         break;
-      default:
-        q = q.order("is_featured", { ascending: false }).order("created_at", { ascending: false });
     }
+
     const from = (page - 1) * pageSize;
-    const { data: rows, count, error } = await q.range(from, from + pageSize - 1);
-    if (error) throw new Error("خطا در دریافت محصولات");
-    const images = await signImagePaths(
-      sb,
-      rows.map((r) => r.image_path),
+    params.push(pageSize);
+    const limitIdx = params.length;
+    params.push(from);
+    const offsetIdx = params.length;
+
+    const rows = await dbQuery<any>(
+      `SELECT ${PRODUCT_SELECT_SQL} ${whereSql} ORDER BY ${orderBy} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+      params,
     );
-    return { items: rows.map((r) => mapProduct(r, images)), total: count ?? 0, page, pageSize };
+    const countRow = await dbOne<{ c: string }>(
+      `SELECT COUNT(*)::text AS c FROM products p ${whereSql}`,
+      params.slice(0, params.length - 2),
+    );
+    const total = countRow ? Number(countRow.c) : 0;
+    return { items: rows.map(mapProduct), total, page, pageSize };
   });
 
-export const getProductBySlug = createServerFn({ method: "GET" })
+export const pgGetProductBySlug = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(160) }).parse(d))
   .handler(async ({ data }) => {
-    const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
-    const sb = createPublicClient();
-    const { data: row, error } = await sb
-      .from("products_public")
-      .select(PRODUCT_SELECT)
-      .eq("slug", data.slug)
-      .eq("status", "published")
-      .maybeSingle();
-    if (error) throw new Error("خطا در دریافت محصول");
+    const row = await dbOne<any>(
+      `SELECT ${PRODUCT_SELECT_SQL} WHERE p.slug = $1 AND p.status = 'published'`,
+      [data.slug],
+    );
     if (!row) return null;
-    const { data: related } = await sb
-      .from("products_public")
-      .select(PRODUCT_SELECT)
-      .eq("status", "published")
-      .eq("brand_id", row.brand_id!)
-      .neq("id", row.id)
-      .order("created_at", { ascending: false })
-      .limit(4);
-    const images = await signImagePaths(sb, [
-      row.image_path,
-      ...(related ?? []).map((r) => r.image_path),
-    ]);
-    return {
-      product: mapProduct(row, images),
-      related: (related ?? []).map((r) => mapProduct(r, images)),
-    };
+    const related = await dbQuery<any>(
+      `SELECT ${PRODUCT_SELECT_SQL} WHERE p.status = 'published' AND p.brand_id = $1 AND p.id <> $2 ORDER BY p.created_at DESC LIMIT 4`,
+      [row.brand_id, row.id],
+    );
+    return { product: mapProduct(row), related: related.map(mapProduct) };
   });
 
-export const getProductsByIds = createServerFn({ method: "POST" })
+export const pgGetProductsByIds = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(d))
   .handler(async ({ data }) => {
     if (data.ids.length === 0) return [] as PublicProduct[];
-    const { createPublicClient, signImagePaths } = await import("./supabase-public.server");
-    const sb = createPublicClient();
-    const { data: rows, error } = await sb
-      .from("products_public")
-      .select(PRODUCT_SELECT)
-      .in("id", data.ids)
-      .eq("status", "published");
-    if (error) throw new Error("خطا در دریافت محصولات");
-    const images = await signImagePaths(
-      sb,
-      rows.map((r) => r.image_path),
+    const params = data.ids.map((_, i) => `$${i + 1}`).join(",");
+    const rows = await dbQuery<any>(
+      `SELECT ${PRODUCT_SELECT_SQL} WHERE p.id IN (${params}) AND p.status = 'published'`,
+      data.ids,
     );
-    return rows.map((r) => mapProduct(r, images));
+    return rows.map(mapProduct);
   });
 
-export const getFaqs = createServerFn({ method: "GET" }).handler(async () => {
-  const { createPublicClient } = await import("./supabase-public.server");
-  const sb = createPublicClient();
-  const { data, error } = await sb
-    .from("faqs")
-    .select("id, question, answer")
-    .eq("is_published", true)
-    .order("sort_order");
-  if (error) throw new Error("خطا در دریافت سوالات");
-  return data;
+export const pgGetFaqs = createServerFn({ method: "GET" }).handler(async () => {
+  return dbQuery<{ id: string; question: string; answer: string }>(
+    "SELECT id, question, answer FROM faqs WHERE is_published = true ORDER BY sort_order",
+  );
 });
 
 export type StoreSettings = {
@@ -231,14 +248,11 @@ export type StoreSettings = {
 };
 export type AboutSettings = { title: string; history: string[]; customers: string[] };
 
-export const getSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
-  const { createPublicClient } = await import("./supabase-public.server");
-  const sb = createPublicClient();
-  const { data } = await sb
-    .from("site_settings")
-    .select("key, value")
-    .in("key", ["store", "about"]);
-  const map = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+export const pgGetSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const rows = await dbQuery<{ key: string; value: any }>(
+    "SELECT key, value FROM site_settings WHERE key IN ('store', 'about')",
+  );
+  const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   return {
     store: (map["store"] ?? {
       name: "بانک ریمپ",
@@ -253,29 +267,43 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(async (
   };
 });
 
-export const submitContact = createServerFn({ method: "POST" })
+export const pgSubmitContact = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => contactSchema.parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // basic abuse guard: max 5 messages per hour per mobile/email
     const since = new Date(Date.now() - 3600_000).toISOString();
-    const key = data.email || data.mobile;
-    if (key) {
-      const { count } = await supabaseAdmin
-        .from("contact_messages")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", since)
-        .or(`email.eq.${data.email || "-"},mobile.eq.${data.mobile || "-"}`);
-      if ((count ?? 0) >= 5)
-        return { ok: false as const, error: "تعداد پیام‌های ارسالی زیاد است. کمی بعد تلاش کنید." };
+    const { rows } = await (
+      await import("./db")
+    )
+      .getDb()
+      .query(
+        "SELECT COUNT(*)::int AS c FROM contact_messages WHERE created_at >= $1 AND (email = $2 OR mobile = $3)",
+        [since, data.email || null, data.mobile || null],
+      );
+    if ((rows[0]?.c ?? 0) >= 5) {
+      return { ok: false as const, error: "تعداد پیام‌های ارسالی زیاد است. کمی بعد تلاش کنید." };
     }
-    const { error } = await supabaseAdmin.from("contact_messages").insert({
-      name: data.name,
-      email: data.email || null,
-      mobile: data.mobile || null,
-      subject: data.subject || null,
-      message: data.message,
-    });
-    if (error) return { ok: false as const, error: "ثبت پیام ناموفق بود" };
+    await (
+      await import("./db")
+    )
+      .getDb()
+      .query(
+        "INSERT INTO contact_messages (name, email, mobile, subject, message) VALUES ($1,$2,$3,$4,$5)",
+        [data.name, data.email || null, data.mobile || null, data.subject || null, data.message],
+      );
     return { ok: true as const };
   });
+
+const useCustomBackend = !!process.env["DATABASE_URL"];
+export const getCatalogMeta = useCustomBackend ? pgGetCatalogMeta : catalogSupabase.getCatalogMeta;
+export const listProducts = useCustomBackend ? pgListProducts : catalogSupabase.listProducts;
+export const getProductBySlug = useCustomBackend
+  ? pgGetProductBySlug
+  : catalogSupabase.getProductBySlug;
+export const getProductsByIds = useCustomBackend
+  ? pgGetProductsByIds
+  : catalogSupabase.getProductsByIds;
+export const getFaqs = useCustomBackend ? pgGetFaqs : catalogSupabase.getFaqs;
+export const getSiteSettings = useCustomBackend
+  ? pgGetSiteSettings
+  : catalogSupabase.getSiteSettings;
+export const submitContact = useCustomBackend ? pgSubmitContact : catalogSupabase.submitContact;

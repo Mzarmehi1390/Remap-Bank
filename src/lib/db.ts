@@ -12,12 +12,18 @@ export function getDb(): Pool {
   return pool;
 }
 
-export async function dbQuery<T = any>(text: string, params?: any[]): Promise<T[]> {
+export async function dbQuery<T = Record<string, unknown>>(
+  text: string,
+  params?: unknown[],
+): Promise<T[]> {
   const res = await getDb().query(text, params);
   return res.rows as T[];
 }
 
-export async function dbOne<T = any>(text: string, params?: any[]): Promise<T | null> {
+export async function dbOne<T = Record<string, unknown>>(
+  text: string,
+  params?: unknown[],
+): Promise<T | null> {
   const rows = await dbQuery<T>(text, params);
   return rows[0] ?? null;
 }

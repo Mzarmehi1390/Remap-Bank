@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -11,10 +12,11 @@ const SESSION_DAYS = 30;
 async function createSession(userId: string): Promise<string> {
   const token = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
-  await dbQuery(
-    "INSERT INTO sessions (user_id, token, expires_at) VALUES ($1, $2, $3)",
-    [userId, token, expires.toISOString()],
-  );
+  await dbQuery("INSERT INTO sessions (user_id, token, expires_at) VALUES ($1, $2, $3)", [
+    userId,
+    token,
+    expires.toISOString(),
+  ]);
   return token;
 }
 
@@ -29,13 +31,22 @@ function clearSessionCookie() {
   setResponseHeaders({ "Set-Cookie": `${SESSION_COOKIE}=; Path=/; HttpOnly; Max-Age=0` } as any);
 }
 
-async function userFromRequest(): Promise<{ id: string; email: string; is_active: boolean } | null> {
+async function userFromRequest(): Promise<{
+  id: string;
+  email: string;
+  is_active: boolean;
+} | null> {
   const req = getRequest();
   const cookie = req.headers.get("cookie") ?? "";
   const m = cookie.match(new RegExp(`${SESSION_COOKIE}=([^;]+)`));
   if (!m) return null;
   const token = m[1];
-  const row = await dbOne<{ user_id: string; expires_at: string; is_active: boolean; email: string }>(
+  const row = await dbOne<{
+    user_id: string;
+    expires_at: string;
+    is_active: boolean;
+    email: string;
+  }>(
     `SELECT s.user_id, s.expires_at, u.is_active, u.email
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = $1`,
@@ -49,7 +60,13 @@ async function userFromRequest(): Promise<{ id: string; email: string; is_active
 
 export const customSignUp = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
-    z.object({ email: z.string().email(), password: z.string().min(6), fullName: z.string().optional() }).parse(d),
+    z
+      .object({
+        email: z.string().email(),
+        password: z.string().min(6),
+        fullName: z.string().optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data }) => {
     const existing = await dbOne("SELECT id FROM users WHERE email = $1", [data.email]);
@@ -61,11 +78,17 @@ export const customSignUp = createServerFn({ method: "POST" })
     );
     if (!row) throw new Error("ثبت‌نام ناموفق بود");
     // ensure user role
-    await dbQuery("INSERT INTO user_roles (user_id, role) VALUES ($1, 'user') ON CONFLICT DO NOTHING", [row.id]);
+    await dbQuery(
+      "INSERT INTO user_roles (user_id, role) VALUES ($1, 'user') ON CONFLICT DO NOTHING",
+      [row.id],
+    );
     // first user becomes admin
     const admins = await dbQuery("SELECT 1 FROM user_roles WHERE role = 'admin' LIMIT 1");
     if (admins.length === 0) {
-      await dbQuery("INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT DO NOTHING", [row.id]);
+      await dbQuery(
+        "INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin') ON CONFLICT DO NOTHING",
+        [row.id],
+      );
     }
     const token = await createSession(row.id);
     setSessionCookie(token);
@@ -104,6 +127,8 @@ export const customSignOut = createServerFn({ method: "POST" }).handler(async ()
 export const customMe = createServerFn({ method: "GET" }).handler(async () => {
   const u = await userFromRequest();
   if (!u) return { user: null };
-  const roles = await dbQuery<{ role: string }>("SELECT role FROM user_roles WHERE user_id = $1", [u.id]);
+  const roles = await dbQuery<{ role: string }>("SELECT role FROM user_roles WHERE user_id = $1", [
+    u.id,
+  ]);
   return { user: u, roles: roles.map((r) => r.role) };
 });
