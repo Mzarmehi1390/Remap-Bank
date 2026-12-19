@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
+import { createServerFn, createMiddleware } from "@tanstack/react-start";
+
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
@@ -20,22 +20,25 @@ async function createSession(userId: string): Promise<string> {
   return token;
 }
 
-function setSessionCookie(token: string) {
+async function setSessionCookie(token: string) {
+  const { setResponseHeaders } = await import("@tanstack/react-start/server");
   const maxAge = SESSION_DAYS * 86400;
   setResponseHeaders({
     "Set-Cookie": `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`,
   } as any);
 }
 
-function clearSessionCookie() {
+async function clearSessionCookie() {
+  const { setResponseHeaders } = await import("@tanstack/react-start/server");
   setResponseHeaders({ "Set-Cookie": `${SESSION_COOKIE}=; Path=/; HttpOnly; Max-Age=0` } as any);
 }
 
-async function userFromRequest(): Promise<{
+export async function userFromRequest(): Promise<{
   id: string;
   email: string;
   is_active: boolean;
 } | null> {
+  const { getRequest } = await import("@tanstack/react-start/server");
   const req = getRequest();
   const cookie = req.headers.get("cookie") ?? "";
   const m = cookie.match(new RegExp(`${SESSION_COOKIE}=([^;]+)`));
@@ -58,6 +61,16 @@ async function userFromRequest(): Promise<{
   return { id: row.user_id, email: row.email, is_active: row.is_active };
 }
 
+export const requireCustomAuth = createMiddleware({ type: "function" }).server(async ({ next }) => {
+  const u = await userFromRequest();
+  if (!u) throw new Error("Unauthorized");
+  const roles = await dbQuery<{ role: string }>("SELECT role FROM user_roles WHERE user_id = $1", [
+    u.id,
+  ]);
+  const isAdmin = roles.some((r) => r.role === "admin");
+  return next({ context: { userId: u.id, isAdmin } });
+});
+
 export const customSignUp = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
@@ -77,6 +90,10 @@ export const customSignUp = createServerFn({ method: "POST" })
       [data.email, hash, data.fullName ?? null],
     );
     if (!row) throw new Error("ثبت‌نام ناموفق بود");
+    await dbQuery(
+      "INSERT INTO profiles (id, email, full_name, is_active) VALUES ($1, $2, $3, true) ON CONFLICT (id) DO NOTHING",
+      [row.id, data.email, data.fullName ?? null],
+    );
     // ensure user role
     await dbQuery(
       "INSERT INTO user_roles (user_id, role) VALUES ($1, 'user') ON CONFLICT DO NOTHING",
@@ -91,7 +108,7 @@ export const customSignUp = createServerFn({ method: "POST" })
       );
     }
     const token = await createSession(row.id);
-    setSessionCookie(token);
+    await setSessionCookie(token);
     return { ok: true, userId: row.id };
   });
 
@@ -109,26 +126,60 @@ export const customSignIn = createServerFn({ method: "POST" })
     const ok = await bcrypt.compare(data.password, row.password_hash);
     if (!ok) throw new Error("ایمیل یا رمز عبور اشتباه است");
     const token = await createSession(row.id);
-    setSessionCookie(token);
+    await setSessionCookie(token);
     return { ok: true, userId: row.id };
   });
 
 export const customSignOut = createServerFn({ method: "POST" }).handler(async () => {
+  const { getRequest } = await import("@tanstack/react-start/server");
   const req = getRequest();
   const cookie = req.headers.get("cookie") ?? "";
   const m = cookie.match(new RegExp(`${SESSION_COOKIE}=([^;]+)`));
   if (m) {
     await dbQuery("DELETE FROM sessions WHERE token = $1", [m[1]]);
   }
-  clearSessionCookie();
+  await clearSessionCookie();
   return { ok: true };
 });
 
 export const customMe = createServerFn({ method: "GET" }).handler(async () => {
   const u = await userFromRequest();
-  if (!u) return { user: null };
+  if (!u) return { user: null, roles: [] as string[] };
   const roles = await dbQuery<{ role: string }>("SELECT role FROM user_roles WHERE user_id = $1", [
     u.id,
   ]);
   return { user: u, roles: roles.map((r) => r.role) };
 });
+
+export const customGetProfile = createServerFn({ method: "GET" })
+  .middleware([requireCustomAuth])
+  .handler(async ({ context }) => {
+    const row = await dbOne<{
+      id: string;
+      email: string | null;
+      full_name: string | null;
+      mobile: string | null;
+      is_active: boolean;
+    }>("SELECT id, email, full_name, mobile, is_active FROM profiles WHERE id = $1", [
+      context.userId,
+    ]);
+    return row;
+  });
+
+export const customUpdateProfile = createServerFn({ method: "POST" })
+  .middleware([requireCustomAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        fullName: z.string().max(100).optional(),
+        mobile: z.string().max(20).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await dbQuery(
+      "UPDATE profiles SET full_name = COALESCE($1, full_name), mobile = COALESCE($2, mobile), updated_at = now() WHERE id = $3",
+      [data.fullName ?? null, data.mobile ?? null, context.userId],
+    );
+    return { ok: true };
+  });

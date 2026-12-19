@@ -35,6 +35,7 @@ import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
+import { Route as ApiDownloadSplatRouteImport } from './routes/api.download.$'
 import { Route as ApiFilesSplatRouteImport } from './routes/api.files.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -174,6 +175,11 @@ const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiDownloadSplatRoute = ApiDownloadSplatRouteImport.update({
+  id: '/api/download/$',
+  path: '/api/download/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
   id: '/api/files/$',
   path: '/api/files/$',
@@ -204,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/api/download/$': typeof ApiDownloadSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/api/download/$': typeof ApiDownloadSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -260,6 +268,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/api/download/$': typeof ApiDownloadSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -290,6 +299,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/download/$'
     | '/api/files/$'
     | '/account/'
     | '/admin/'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/admin/products'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/download/$'
     | '/api/files/$'
     | '/account'
     | '/admin'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/products'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
+    | '/api/download/$'
     | '/api/files/$'
     | '/_authenticated/account/'
     | '/_authenticated/admin/'
@@ -365,6 +377,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  ApiDownloadSplatRoute: typeof ApiDownloadSplatRoute
   ApiFilesSplatRoute: typeof ApiFilesSplatRoute
 }
 
@@ -552,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/download/$': {
+      id: '/api/download/$'
+      path: '/api/download/$'
+      fullPath: '/api/download/$'
+      preLoaderRoute: typeof ApiDownloadSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/files/$': {
       id: '/api/files/$'
       path: '/api/files/$'
@@ -628,6 +648,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
   ProductSlugRoute: ProductSlugRoute,
+  ApiDownloadSplatRoute: ApiDownloadSplatRoute,
   ApiFilesSplatRoute: ApiFilesSplatRoute,
 }
 export const routeTree = rootRouteImport
