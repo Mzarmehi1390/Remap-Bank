@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Remap Bank — standalone schema for the self-owned backend (Option B)
--- Plain PostgreSQL 14+. No Supabase schemas, roles or RLS required.
+-- Plain PostgreSQL 14+. No external auth, storage or hosted-service schemas required.
 -- Apply once:  psql "$DATABASE_URL" -f drizzle/custom-backend.sql
 -- ============================================================================
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

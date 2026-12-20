@@ -1,4 +1,4 @@
--- Custom backend auth (independent of Supabase)
+-- Custom backend auth tables (legacy upgrade migration; included in drizzle/custom-backend.sql)
 CREATE TABLE IF NOT EXISTS public.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text NOT NULL UNIQUE,

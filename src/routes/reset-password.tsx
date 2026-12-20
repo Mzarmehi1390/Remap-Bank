@@ -1,14 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CUSTOM_BACKEND } from "@/lib/backend";
-import { useAuth } from "@/lib/auth-context";
 import { apiResetPassword } from "@/lib/api";
 import { passwordSchema } from "@/lib/validation";
 
@@ -29,8 +26,7 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPasswordPage() {
   const { token } = Route.useSearch();
-  if (CUSTOM_BACKEND) return <CustomReset token={token} />;
-  return <SupabaseReset />;
+  return <CustomReset token={token} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -150,60 +146,6 @@ function CustomReset({ token }: { token: string | undefined }) {
           setSaving(false);
         }}
       />
-    </Shell>
-  );
-}
-
-function SupabaseReset() {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
-  const [saving, setSaving] = useState(false);
-  const [hashError, setHashError] = useState(false);
-
-  // Supabase appends error details to the URL hash when a recovery link is invalid or expired.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    if (hash.get("error") || hash.get("error_description")) setHashError(true);
-  }, []);
-
-  return (
-    <Shell>
-      {loading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-10 w-full rounded-none" />
-          <Skeleton className="h-10 w-full rounded-none" />
-          <Skeleton className="h-10 w-full rounded-none" />
-        </div>
-      ) : !user || hashError ? (
-        <div className="space-y-4 text-center">
-          <p className="text-sm leading-7 text-muted-foreground">
-            لینک بازیابی نامعتبر یا منقضی شده است. دوباره درخواست بازیابی رمز دهید.
-          </p>
-          <Button asChild className="w-full rounded-none">
-            <Link to="/auth" search={{}}>
-              بازگشت به صفحه ورود
-            </Link>
-          </Button>
-        </div>
-      ) : (
-        <NewPasswordForm
-          saving={saving}
-          onSave={async (password) => {
-            setSaving(true);
-            try {
-              await apiResetPassword("", password);
-              toast.success("رمز عبور با موفقیت تغییر کرد");
-              // Drop the recovery tokens from the address bar.
-              window.history.replaceState(null, "", "/reset-password");
-              void navigate({ to: "/account", replace: true });
-            } catch (e) {
-              toast.error((e as Error).message || "تغییر رمز ناموفق بود");
-            }
-            setSaving(false);
-          }}
-        />
-      )}
     </Shell>
   );
 }

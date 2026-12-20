@@ -16,8 +16,6 @@ import { AuthProvider } from "@/lib/auth-context";
 import { CartProvider } from "@/lib/cart-context";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { supabase } from "@/integrations/supabase/client";
-import { CUSTOM_BACKEND } from "@/lib/backend";
 
 function NotFoundComponent() {
   return (
@@ -109,21 +107,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-function AuthRouterBridge() {
-  const router = useRouter();
-  const { queryClient } = Route.useRouteContext();
-  useEffect(() => {
-    if (CUSTOM_BACKEND) return;
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-    });
-    return () => data.subscription.unsubscribe();
-  }, [router, queryClient]);
-  return null;
-}
-
 function SiteChrome() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const bare = pathname.startsWith("/admin");
@@ -145,7 +128,6 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <CartProvider>
-          <AuthRouterBridge />
           <SiteChrome />
           <Toaster position="bottom-left" dir="rtl" richColors closeButton />
         </CartProvider>

@@ -11,6 +11,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./drizzle/migrations:/docker-entrypoint-initdb.d:ro
+      - ./drizzle/custom-backend.sql:/docker-entrypoint-initdb.d/01-custom-backend.sql:ro
 volumes:
   pgdata:

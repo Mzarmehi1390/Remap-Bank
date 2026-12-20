@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CUSTOM_BACKEND } from "@/lib/backend";
 
 const STATIC_PATHS = ["/", "/shop", "/about", "/faq", "/contact", "/terms"];
 
@@ -14,26 +13,11 @@ export const Route = createFileRoute("/sitemap.xml")({
         const origin = `${proto}://${host}`;
         let productPaths: string[] = [];
         try {
-          if (CUSTOM_BACKEND) {
-            const { dbQuery } = await import("@/lib/db");
-            const rows = await dbQuery<{ slug: string }>(
-              "SELECT slug FROM products WHERE status = 'published' ORDER BY created_at DESC LIMIT 1000",
-            );
-            productPaths = rows.map((r) => `/product/${encodeURIComponent(r.slug)}`);
-          } else {
-            const { createPublicClient } = await import("@/lib/supabase-public.server");
-            const sb = createPublicClient();
-            const { data } = await sb
-              .from("products_public")
-              .select("slug")
-              .eq("status", "published")
-              .order("created_at", { ascending: false })
-              .limit(1000);
-            productPaths = (data ?? [])
-              .map((r) => r.slug)
-              .filter((s): s is string => !!s)
-              .map((s) => `/product/${encodeURIComponent(s)}`);
-          }
+          const { dbQuery } = await import("@/lib/db");
+          const rows = await dbQuery<{ slug: string }>(
+            "SELECT slug FROM products WHERE status = 'published' ORDER BY created_at DESC LIMIT 1000",
+          );
+          productPaths = rows.map((r) => `/product/${encodeURIComponent(r.slug)}`);
         } catch (error) {
           console.error("[sitemap] product lookup failed", error);
         }

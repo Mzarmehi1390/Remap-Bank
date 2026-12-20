@@ -4,8 +4,6 @@ import { z } from "zod";
 import { contactSchema } from "./validation";
 import { dbQuery, dbOne } from "./db";
 import { storageUrl } from "./storage.server";
-import * as catalogSupabase from "./catalog.supabase";
-import { CUSTOM_BACKEND } from "./backend";
 
 export type CategoryRow = {
   id: string;
@@ -294,19 +292,10 @@ export const pgSubmitContact = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-// Routing must match on server and client, so use the same build-time flag as the
-// rest of the custom backend integration (see README Option B).
-const useCustomBackend = CUSTOM_BACKEND;
-export const getCatalogMeta = useCustomBackend ? pgGetCatalogMeta : catalogSupabase.getCatalogMeta;
-export const listProducts = useCustomBackend ? pgListProducts : catalogSupabase.listProducts;
-export const getProductBySlug = useCustomBackend
-  ? pgGetProductBySlug
-  : catalogSupabase.getProductBySlug;
-export const getProductsByIds = useCustomBackend
-  ? pgGetProductsByIds
-  : catalogSupabase.getProductsByIds;
-export const getFaqs = useCustomBackend ? pgGetFaqs : catalogSupabase.getFaqs;
-export const getSiteSettings = useCustomBackend
-  ? pgGetSiteSettings
-  : catalogSupabase.getSiteSettings;
-export const submitContact = useCustomBackend ? pgSubmitContact : catalogSupabase.submitContact;
+export const getCatalogMeta = pgGetCatalogMeta;
+export const listProducts = pgListProducts;
+export const getProductBySlug = pgGetProductBySlug;
+export const getProductsByIds = pgGetProductsByIds;
+export const getFaqs = pgGetFaqs;
+export const getSiteSettings = pgGetSiteSettings;
+export const submitContact = pgSubmitContact;
