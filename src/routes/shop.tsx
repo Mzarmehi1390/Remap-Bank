@@ -73,7 +73,7 @@ export const Route = createFileRoute("/shop")({
   ),
   notFoundComponent: () => <div className="container-x py-20 text-center">چیزی پیدا نشد.</div>,
   pendingComponent: () => (
-    <div className="container-x grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="container-x grid gap-5 py-10 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: 8 }).map((_, i) => (
         <ProductCardSkeleton key={i} />
       ))}
@@ -127,131 +127,161 @@ function ShopPage() {
   const filters = <Filters meta={meta} search={search} set={set} />;
 
   return (
-    <div className="container-x py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold md:text-3xl">
-            {activeCategory?.name ?? (search.q ? `نتایج جستجو` : "همه محصولات")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {activeCategory?.description ?? "فایل ریمپ، داموس و دامپ خام ایسیو"} — {toFa(total)}{" "}
-            محصول
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="outline" className="lg:hidden">
-                <Filter /> فیلترها
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-80 overflow-y-auto">
-              <SheetTitle>فیلترها</SheetTitle>
-              <div className="mt-4">{filters}</div>
-            </SheetContent>
-          </Sheet>
-          <Select
-            value={search.sort ?? "newest"}
-            onValueChange={(v) => set({ sort: v as ShopSearch["sort"] })}
-          >
-            <SelectTrigger className="w-40" aria-label="مرتب‌سازی">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="newest">جدیدترین</SelectItem>
-              <SelectItem value="popular">پرفروش‌ترین</SelectItem>
-              <SelectItem value="price_asc">ارزان‌ترین</SelectItem>
-              <SelectItem value="price_desc">گران‌ترین</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {chips.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {chips.map((c) => (
-            <button
-              key={c.label}
-              onClick={c.clear}
-              className="inline-flex items-center gap-1 rounded-full border bg-surface px-3 py-1 text-xs hover:border-destructive/50"
-            >
-              {c.label} <X className="size-3" />
-            </button>
-          ))}
-          <Button variant="link" size="sm" onClick={() => navigate({ search: {} })}>
-            پاک کردن همه
-          </Button>
-        </div>
-      )}
-
-      <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-        <aside className="hidden lg:block">
-          <div className="card-tech sticky top-24 p-4">{filters}</div>
-        </aside>
-        <div>
-          {items.length === 0 && !isFetching ? (
-            <div className="card-tech flex flex-col items-center justify-center gap-3 py-20 text-center">
-              <SearchX className="size-10 text-muted-foreground" />
-              <p className="font-semibold">محصولی با این مشخصات پیدا نشد</p>
-              <p className="text-sm text-muted-foreground">
-                فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید.
-              </p>
-              <Button variant="outline" onClick={() => navigate({ search: {} })}>
-                نمایش همه محصولات
-              </Button>
+    <div>
+      {/* Catalog masthead */}
+      <section className="border-b-2 border-ink bg-card">
+        <div className="container-x flex flex-col gap-5 py-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div className="eyebrow flex items-center gap-3">
+              <span className="h-px w-8 bg-primary" />
+              <span className="text-ink">CATALOG</span>
+              <span>/</span>
+              <span dir="ltr">ECU FILE INDEX</span>
             </div>
-          ) : (
-            <div
-              className={cn(
-                "grid gap-4 sm:grid-cols-2 xl:grid-cols-3 transition-opacity",
-                isFetching && "opacity-60",
-              )}
-            >
-              {items.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          )}
-          {pages > 1 && (
-            <nav
-              className="mt-8 flex flex-wrap items-center justify-center gap-1"
-              aria-label="صفحه‌بندی"
-            >
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => set({ page: page - 1 })}
+            <h1 className="mt-3 font-display text-3xl font-bold leading-tight md:text-5xl">
+              {activeCategory?.name ?? (search.q ? `نتایج جستجو` : "همه محصولات")}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {activeCategory?.description ?? "فایل ریمپ، داموس و دامپ خام ایسیو"} —{" "}
+              <span className="num font-semibold text-ink">{toFa(total)}</span> محصول
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="outline" className="rounded-none border-ink lg:hidden">
+                  <Filter /> فیلترها
+                </Button>
+              </SheetTrigger>
+              <SheetContent
+                side="right"
+                className="w-80 overflow-y-auto border-r-2 border-ink bg-card"
               >
-                قبلی
-              </Button>
-              {Array.from({ length: pages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === pages || Math.abs(p - page) <= 2)
-                .map((p, idx, arr) => (
-                  <span key={p} className="flex items-center">
-                    {idx > 0 && arr[idx - 1] !== p - 1 && (
-                      <span className="px-1 text-muted-foreground">…</span>
-                    )}
-                    <Button
-                      variant={p === page ? "default" : "ghost"}
-                      size="sm"
-                      className="num min-w-9"
-                      onClick={() => set({ page: p })}
-                    >
-                      {toFa(p)}
-                    </Button>
-                  </span>
+                <SheetTitle className="font-display">فیلترها</SheetTitle>
+                <div className="mt-4">{filters}</div>
+              </SheetContent>
+            </Sheet>
+            <Select
+              value={search.sort ?? "newest"}
+              onValueChange={(v) => set({ sort: v as ShopSearch["sort"] })}
+            >
+              <SelectTrigger
+                className="w-40 rounded-none border-ink bg-background"
+                aria-label="مرتب‌سازی"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-none">
+                <SelectItem value="newest">جدیدترین</SelectItem>
+                <SelectItem value="popular">پرفروش‌ترین</SelectItem>
+                <SelectItem value="price_asc">ارزان‌ترین</SelectItem>
+                <SelectItem value="price_desc">گران‌ترین</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </section>
+
+      <div className="container-x py-8">
+        {chips.length > 0 && (
+          <div className="mb-6 flex flex-wrap items-center gap-2">
+            <span className="eyebrow me-1">Active filters</span>
+            {chips.map((c) => (
+              <button
+                key={c.label}
+                onClick={c.clear}
+                className="inline-flex items-center gap-1.5 border border-ink bg-card px-2.5 py-1 text-xs transition hover:border-primary hover:text-primary"
+              >
+                {c.label} <X className="size-3" />
+              </button>
+            ))}
+            <Button variant="link" size="sm" onClick={() => navigate({ search: {} })}>
+              پاک کردن همه
+            </Button>
+          </div>
+        )}
+
+        <div className="grid gap-8 lg:grid-cols-[248px_1fr]">
+          <aside className="hidden lg:block">
+            <div className="card-tech sticky top-24 p-5">
+              <div className="mb-4 flex items-center justify-between border-b border-ink pb-3">
+                <span className="eyebrow text-ink">Filter / فیلتر</span>
+                <Filter className="size-3.5 text-primary" />
+              </div>
+              {filters}
+            </div>
+          </aside>
+          <div>
+            {items.length === 0 && !isFetching ? (
+              <div className="card-tech flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+                <SearchX className="size-10 text-primary" strokeWidth={1.4} />
+                <p className="font-display text-lg font-bold">محصولی با این مشخصات پیدا نشد</p>
+                <p className="text-sm text-muted-foreground">
+                  فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید.
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-2 rounded-none border-ink"
+                  onClick={() => navigate({ search: {} })}
+                >
+                  نمایش همه محصولات
+                </Button>
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  "grid gap-5 transition-opacity sm:grid-cols-2 xl:grid-cols-3",
+                  isFetching && "opacity-60",
+                )}
+              >
+                {items.map((p, i) => (
+                  <ProductCard key={p.id} product={p} index={i} />
                 ))}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= pages}
-                onClick={() => set({ page: page + 1 })}
+              </div>
+            )}
+            {pages > 1 && (
+              <nav
+                className="mt-10 flex flex-wrap items-center justify-center gap-1 border-t border-ink pt-6"
+                aria-label="صفحه‌بندی"
               >
-                بعدی
-              </Button>
-            </nav>
-          )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-none border-ink"
+                  disabled={page <= 1}
+                  onClick={() => set({ page: page - 1 })}
+                >
+                  قبلی
+                </Button>
+                {Array.from({ length: pages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === pages || Math.abs(p - page) <= 2)
+                  .map((p, idx, arr) => (
+                    <span key={p} className="flex items-center">
+                      {idx > 0 && arr[idx - 1] !== p - 1 && (
+                        <span className="px-1 text-muted-foreground">…</span>
+                      )}
+                      <Button
+                        variant={p === page ? "default" : "ghost"}
+                        size="sm"
+                        className="num min-w-9 rounded-none"
+                        onClick={() => set({ page: p })}
+                      >
+                        {toFa(p)}
+                      </Button>
+                    </span>
+                  ))}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-none border-ink"
+                  disabled={page >= pages}
+                  onClick={() => set({ page: page + 1 })}
+                >
+                  بعدی
+                </Button>
+              </nav>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -296,17 +326,23 @@ function Filters({
     <button
       onClick={onClick}
       className={cn(
-        "w-full rounded-lg px-3 py-1.5 text-right text-sm transition hover:bg-accent",
-        active && "bg-primary/15 text-primary font-semibold",
+        "flex w-full items-center gap-2 border-b border-border px-1 py-2 text-right text-sm transition hover:text-primary",
+        active && "font-semibold text-primary",
       )}
     >
+      <span
+        className={cn(
+          "inline-block size-1.5 shrink-0 border border-ink/50",
+          active ? "border-primary bg-primary" : "bg-transparent",
+        )}
+      />
       {children}
     </button>
   );
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h3 className="mb-2 text-xs font-bold text-muted-foreground">دسته‌بندی</h3>
+        <h3 className="eyebrow mb-2 text-ink">01 / دسته‌بندی</h3>
         <Item active={!search.category} onClick={() => set({ category: undefined })}>
           همه
         </Item>
@@ -321,15 +357,16 @@ function Filters({
         ))}
       </div>
       <div>
-        <h3 className="mb-2 text-xs font-bold text-muted-foreground">برند ایسیو</h3>
+        <h3 className="eyebrow mb-2 text-ink">02 / برند ایسیو</h3>
         <div className="flex flex-wrap gap-1.5">
           {meta.brands.map((b) => (
             <button
               key={b.id}
               onClick={() => set({ brand: search.brand === b.slug ? undefined : b.slug })}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs transition hover:border-primary/50",
-                search.brand === b.slug && "border-primary bg-primary/15 text-primary",
+                "border border-ink/25 bg-background px-2.5 py-1 font-mono text-[11px] transition hover:border-primary hover:text-primary",
+                search.brand === b.slug &&
+                  "border-primary bg-primary text-primary-foreground hover:text-primary-foreground",
               )}
             >
               {b.name_en ?? b.name}
@@ -338,15 +375,15 @@ function Filters({
         </div>
       </div>
       <div>
-        <h3 className="mb-2 text-xs font-bold text-muted-foreground">خودرو / خانواده ایسیو</h3>
+        <h3 className="eyebrow mb-2 text-ink">03 / خودرو یا خانواده ایسیو</h3>
         <Select
           value={search.group ?? "all"}
           onValueChange={(v) => set({ group: v === "all" ? undefined : v })}
         >
-          <SelectTrigger aria-label="گروه">
+          <SelectTrigger className="rounded-none border-ink/40 bg-background" aria-label="گروه">
             <SelectValue placeholder="همه" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="rounded-none">
             <SelectItem value="all">همه</SelectItem>
             {meta.groups.map((g) => (
               <SelectItem key={g.id} value={g.slug}>
@@ -357,37 +394,39 @@ function Filters({
         </Select>
       </div>
       <form onSubmit={applyPrice}>
-        <h3 className="mb-2 text-xs font-bold text-muted-foreground">بازه قیمت (تومان)</h3>
+        <h3 className="eyebrow mb-2 text-ink">04 / بازه قیمت (تومان)</h3>
         <div className="flex items-center gap-2">
           <Input
             type="number"
             inputMode="numeric"
             min={0}
+            aria-label="حداقل قیمت"
             placeholder="از"
             value={min}
             onChange={(e) => setMin(e.target.value)}
-            className="num"
+            className="num rounded-none border-ink/40 bg-background"
           />
           <Input
             type="number"
             inputMode="numeric"
             min={0}
+            aria-label="حداکثر قیمت"
             placeholder="تا"
             value={max}
             onChange={(e) => setMax(e.target.value)}
-            className="num"
+            className="num rounded-none border-ink/40 bg-background"
           />
         </div>
-        <Button type="submit" variant="secondary" size="sm" className="mt-2 w-full">
+        <Button type="submit" variant="secondary" size="sm" className="mt-2 w-full rounded-none">
           اعمال
         </Button>
       </form>
       <Link
         to="/shop"
         search={{}}
-        className="block text-center text-xs text-muted-foreground hover:text-foreground"
+        className="block border-t border-border pt-4 text-center font-mono text-[11px] text-muted-foreground hover:text-primary"
       >
-        حذف همه فیلترها
+        RESET ALL FILTERS / حذف همه
       </Link>
     </div>
   );

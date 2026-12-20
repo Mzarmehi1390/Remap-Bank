@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toFa } from "@/lib/format";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -26,11 +27,24 @@ const rules = [
 
 function TermsPage() {
   return (
-    <div className="container-x max-w-3xl py-12">
-      <h1 className="text-3xl font-bold">قوانین و مقررات</h1>
-      <ol className="mt-8 list-decimal space-y-3 pr-5 leading-8">
-        {rules.map((r) => (
-          <li key={r}>{r}</li>
+    <div className="container-x py-8 sm:py-10">
+      <div className="mb-8 border-b-2 border-ink pb-5">
+        <div className="eyebrow flex items-center gap-3">
+          <span className="h-px w-8 bg-primary" /> TERMS OF SERVICE
+        </div>
+        <h1 className="mt-3 font-display text-4xl font-bold sm:text-5xl">قوانین و مقررات</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          شرایط خرید، دانلود و استفاده از فایل‌های دیجیتال بانک ریمپ.
+        </p>
+      </div>
+      <ol className="max-w-3xl border-t border-ink">
+        {rules.map((r, i) => (
+          <li key={r} className="flex gap-5 border-b border-ink/20 py-5">
+            <span className="font-mono text-sm font-semibold text-primary">
+              {toFa(String(i + 1).padStart(2, "0"))}
+            </span>
+            <span className="leading-8">{r}</span>
+          </li>
         ))}
       </ol>
     </div>

@@ -3,12 +3,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
@@ -95,20 +94,23 @@ function CheckoutPage() {
   if (loading || !user || !cartReady) {
     return (
       <div className="container-x py-16">
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-none" />
       </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="container-x py-20 text-center">
-        <h1 className="text-2xl font-bold">سبد خرید خالی است</h1>
-        <Button asChild className="mt-6">
-          <Link to="/shop" search={{}}>
-            رفتن به فروشگاه
-          </Link>
-        </Button>
+      <div className="container-x flex justify-center py-16">
+        <div className="card-tech w-full max-w-lg p-10 text-center">
+          <span className="eyebrow">Checkout / 00</span>
+          <h1 className="mt-2 font-display text-2xl font-bold">سبد خرید خالی است</h1>
+          <Button asChild className="mt-6 rounded-none">
+            <Link to="/shop" search={{}}>
+              رفتن به فروشگاه <ArrowLeft />
+            </Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -126,12 +128,20 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="container-x py-10">
-      <h1 className="text-2xl font-bold">تسویه‌حساب</h1>
-      <form onSubmit={onSubmit} className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
-        <Card>
-          <CardContent className="space-y-4 p-5">
-            <h2 className="font-semibold">اطلاعات خریدار</h2>
+    <div className="container-x py-8">
+      <div className="mb-6 border-b-2 border-ink pb-4">
+        <div className="eyebrow flex items-center gap-3">
+          <span className="h-px w-8 bg-primary" /> CHECKOUT / STEP 02
+        </div>
+        <h1 className="mt-2 font-display text-3xl font-bold">تسویه‌حساب</h1>
+      </div>
+      <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="card-tech p-5">
+          <div className="mb-5 flex items-center gap-3 border-b border-border pb-3">
+            <span className="font-mono text-xs font-semibold text-primary">01</span>
+            <h2 className="font-display text-lg font-bold">اطلاعات خریدار</h2>
+          </div>
+          <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="c-name">نام و نام خانوادگی</Label>
@@ -139,6 +149,7 @@ function CheckoutPage() {
                   id="c-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  className="rounded-none border-ink/40 bg-background"
                   required
                 />
               </div>
@@ -151,6 +162,7 @@ function CheckoutPage() {
                   placeholder="09121234567"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
+                  className="rounded-none border-ink/40 bg-background"
                   required
                 />
               </div>
@@ -163,6 +175,7 @@ function CheckoutPage() {
                 dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="rounded-none border-ink/40 bg-background"
               />
             </div>
             <div className="space-y-2">
@@ -173,88 +186,91 @@ function CheckoutPage() {
                 maxLength={500}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
+                className="rounded-none border-ink/40 bg-background"
               />
             </div>
-            <p className="flex items-start gap-2 rounded-lg bg-surface p-3 text-xs text-muted-foreground">
+            <p className="flex items-start gap-2 border border-dashed border-ink/30 bg-background p-3 text-xs leading-6 text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
               محصولات کاملاً دیجیتال هستند؛ بلافاصله پس از پرداخت موفق، لینک دانلود در بخش «سفارش‌ها
               و دانلودها» فعال می‌شود.
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card className="h-fit lg:sticky lg:top-24">
-          <CardContent className="space-y-4 p-5">
-            <h2 className="font-semibold">خلاصه سفارش</h2>
-            {quoteQuery.isPending ? (
-              <Skeleton className="h-28 w-full" />
-            ) : quoteQuery.isError ? (
-              <p className="text-sm text-destructive">خطا در محاسبه سبد خرید</p>
-            ) : (
-              <>
-                <ul className="space-y-2 text-sm">
-                  {q?.lines.map((l) => (
-                    <li key={l.productId} className="flex justify-between gap-2">
-                      <span className="line-clamp-1">
-                        {l.title || "محصول"} × {toFa(l.quantity)}
+        <aside className="ink-panel h-fit p-5 lg:sticky lg:top-28">
+          <div className="mb-4 flex items-center gap-3 border-b border-paper/15 pb-3">
+            <span className="font-mono text-xs font-semibold text-primary">02</span>
+            <h2 className="font-display text-lg font-bold">خلاصه سفارش</h2>
+          </div>
+          {quoteQuery.isPending ? (
+            <Skeleton className="h-28 w-full rounded-none bg-paper/15" />
+          ) : quoteQuery.isError ? (
+            <p className="text-sm text-primary">خطا در محاسبه سبد خرید</p>
+          ) : (
+            <>
+              <ul className="space-y-2.5 text-sm">
+                {q?.lines.map((l) => (
+                  <li key={l.productId} className="flex justify-between gap-2">
+                    <span className="line-clamp-1 text-paper/80">
+                      {l.title || "محصول"} × {toFa(l.quantity)}
+                    </span>
+                    {l.error ? (
+                      <span className="flex items-center gap-1 text-xs text-primary">
+                        <TriangleAlert className="size-3" />
+                        {l.error}
                       </span>
-                      {l.error ? (
-                        <span className="flex items-center gap-1 text-xs text-destructive">
-                          <TriangleAlert className="size-3" />
-                          {l.error}
-                        </span>
-                      ) : (
-                        <span className="num">{formatToman(l.unitPrice * l.quantity)}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="کد تخفیف"
-                    dir="ltr"
-                    value={coupon}
-                    onChange={(e) => setCoupon(e.target.value)}
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setAppliedCoupon(coupon.trim().toUpperCase())}
-                  >
-                    اعمال
-                  </Button>
-                </div>
-                {q?.couponError && <p className="text-xs text-destructive">{q.couponError}</p>}
-                {!!q?.discount && <p className="text-xs text-primary">کد تخفیف اعمال شد.</p>}
-                <div className="space-y-1 border-t pt-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">جمع اقلام</span>
-                    <span className="num">{formatToman(q?.subtotal ?? 0)}</span>
-                  </div>
-                  {!!q?.discount && (
-                    <div className="flex justify-between text-primary">
-                      <span>تخفیف</span>
-                      <span className="num">- {formatToman(q.discount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-base font-bold">
-                    <span>مبلغ قابل پرداخت</span>
-                    <span className="num">{formatToman(q?.total ?? 0)}</span>
-                  </div>
-                </div>
+                    ) : (
+                      <span className="num">{formatToman(l.unitPrice * l.quantity)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex gap-2">
+                <Input
+                  placeholder="کد تخفیف"
+                  dir="ltr"
+                  value={coupon}
+                  onChange={(e) => setCoupon(e.target.value)}
+                  className="rounded-none border-paper/25 bg-paper/10 font-mono text-xs text-paper placeholder:text-paper/40"
+                />
                 <Button
-                  type="submit"
-                  size="lg"
-                  className="w-full"
-                  disabled={submit.isPending || blocking}
+                  type="button"
+                  variant="secondary"
+                  className="rounded-none bg-paper text-ink hover:bg-paper/90"
+                  onClick={() => setAppliedCoupon(coupon.trim().toUpperCase())}
                 >
-                  {submit.isPending && <Loader2 className="size-4 animate-spin" />} پرداخت با
-                  زرین‌پال
+                  اعمال
                 </Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
+              </div>
+              {q?.couponError && <p className="mt-2 text-xs text-primary">{q.couponError}</p>}
+              {!!q?.discount && <p className="mt-2 text-xs text-primary">کد تخفیف اعمال شد.</p>}
+              <div className="mt-4 space-y-1.5 border-t border-paper/15 pt-4 text-sm">
+                <div className="flex justify-between text-paper/70">
+                  <span>جمع اقلام</span>
+                  <span className="num">{formatToman(q?.subtotal ?? 0)}</span>
+                </div>
+                {!!q?.discount && (
+                  <div className="flex justify-between text-primary">
+                    <span>تخفیف</span>
+                    <span className="num">- {formatToman(q.discount)}</span>
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between pt-2 font-display text-lg font-bold">
+                  <span>مبلغ قابل پرداخت</span>
+                  <span className="num">{formatToman(q?.total ?? 0)}</span>
+                </div>
+              </div>
+              <Button
+                type="submit"
+                size="lg"
+                className="mt-5 w-full rounded-none"
+                disabled={submit.isPending || blocking}
+              >
+                {submit.isPending && <Loader2 className="size-4 animate-spin" />} پرداخت با زرین‌پال
+              </Button>
+            </>
+          )}
+        </aside>
       </form>
     </div>
   );

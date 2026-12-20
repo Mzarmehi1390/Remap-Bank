@@ -80,16 +80,28 @@ function AdminCoupons() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">کدهای تخفیف</h1>
+      <div className="border-b-2 border-ink pb-4">
+        <div className="eyebrow flex items-center gap-3">
+          <span className="h-px w-8 bg-primary" /> COUPONS / 05
+        </div>
+        <h1 className="mt-1.5 font-display text-3xl font-bold">کدهای تخفیف</h1>
+      </div>
       <form onSubmit={create} className="card-tech grid gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6">
         <div>
-          <Label>کد</Label>
-          <Input dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
+          <Label htmlFor="cp-code">کد</Label>
+          <Input
+            id="cp-code"
+            dir="ltr"
+            className="rounded-none border-ink/40 bg-background font-mono"
+            value={f.code}
+            onChange={(e) => setF({ ...f, code: e.target.value })}
+          />
         </div>
         <div>
-          <Label>نوع</Label>
+          <Label htmlFor="cp-type">نوع</Label>
           <select
-            className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            id="cp-type"
+            className="h-9 w-full rounded-none border border-ink/40 bg-background px-2 text-sm"
             value={f.type}
             onChange={(e) => setF({ ...f, type: e.target.value })}
           >
@@ -98,45 +110,49 @@ function AdminCoupons() {
           </select>
         </div>
         <div>
-          <Label>مقدار</Label>
+          <Label htmlFor="cp-value">مقدار</Label>
           <Input
+            id="cp-value"
             type="number"
             value={f.value}
             onChange={(e) => setF({ ...f, value: e.target.value })}
           />
         </div>
         <div>
-          <Label>حداقل خرید</Label>
+          <Label htmlFor="cp-min">حداقل خرید</Label>
           <Input
+            id="cp-min"
             type="number"
             value={f.min_total}
             onChange={(e) => setF({ ...f, min_total: e.target.value })}
           />
         </div>
         <div>
-          <Label>سقف استفاده</Label>
+          <Label htmlFor="cp-max">سقف استفاده</Label>
           <Input
+            id="cp-max"
             type="number"
             value={f.max_uses}
             onChange={(e) => setF({ ...f, max_uses: e.target.value })}
           />
         </div>
         <div>
-          <Label>انقضا</Label>
+          <Label htmlFor="cp-exp">انقضا</Label>
           <Input
+            id="cp-exp"
             type="date"
             value={f.expires_at}
             onChange={(e) => setF({ ...f, expires_at: e.target.value })}
           />
         </div>
-        <Button className="sm:col-span-3 lg:col-span-6">افزودن کد</Button>
+        <Button className="rounded-none sm:col-span-3 lg:col-span-6">افزودن کد</Button>
       </form>
       {isLoading ? (
-        <Skeleton className="h-40" />
+        <Skeleton className="h-40 rounded-none" />
       ) : (
         <div className="card-tech overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-muted-foreground">
+            <thead className="border-b border-ink/30 font-mono text-[11px] text-muted-foreground">
               <tr>
                 <th className="p-3 text-right">کد</th>
                 <th className="text-right">تخفیف</th>
@@ -162,12 +178,24 @@ function AdminCoupons() {
                     <Switch checked={c.is_active} onCheckedChange={(v) => toggle(c.id, v)} />
                   </td>
                   <td>
-                    <Button size="sm" variant="ghost" onClick={() => del(c.id)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-none text-destructive hover:text-destructive"
+                      onClick={() => del(c.id)}
+                    >
                       حذف
                     </Button>
                   </td>
                 </tr>
               ))}
+              {!data?.length && (
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                    کد تخفیفی ثبت نشده است.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

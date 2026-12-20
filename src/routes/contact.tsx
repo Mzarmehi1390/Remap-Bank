@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Mail, MapPin, Phone, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,64 +52,136 @@ function ContactPage() {
   }
 
   return (
-    <div className="container-x grid gap-8 py-12 lg:grid-cols-[1fr_320px]">
-      <form onSubmit={onSubmit} className="card-tech space-y-4 p-6">
-        <h1 className="text-2xl font-bold">تماس با ما</h1>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="ct-name">نام *</Label>
-            <Input id="ct-name" value={f.name} onChange={set("name")} required />
+    <div className="container-x py-8 sm:py-10">
+      <div className="mb-8 border-b-2 border-ink pb-5">
+        <div className="eyebrow flex items-center gap-3">
+          <span className="h-px w-8 bg-primary" /> CONTACT / پشتیبانی
+        </div>
+        <h1 className="mt-3 font-display text-4xl font-bold sm:text-5xl">تماس با ما</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          سوال فنی یا مشکل در خرید دارید؟ پیام خود را بفرستید.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <form onSubmit={onSubmit} className="card-tech space-y-4 p-6 lg:col-span-7">
+          <div className="flex items-center gap-3 border-b border-border pb-3">
+            <span className="font-mono text-xs font-semibold text-primary">01</span>
+            <h2 className="font-display text-lg font-bold">فرم پیام</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="ct-name">نام *</Label>
+              <Input
+                id="ct-name"
+                value={f.name}
+                onChange={set("name")}
+                className="rounded-none border-ink/40 bg-background"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ct-mobile">موبایل</Label>
+              <Input
+                id="ct-mobile"
+                value={f.mobile}
+                onChange={set("mobile")}
+                dir="ltr"
+                inputMode="numeric"
+                placeholder="09121234567"
+                className="rounded-none border-ink/40 bg-background"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ct-email">ایمیل</Label>
+              <Input
+                id="ct-email"
+                type="email"
+                value={f.email}
+                onChange={set("email")}
+                dir="ltr"
+                className="rounded-none border-ink/40 bg-background"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ct-subject">موضوع</Label>
+              <Input
+                id="ct-subject"
+                value={f.subject}
+                onChange={set("subject")}
+                className="rounded-none border-ink/40 bg-background"
+              />
+            </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ct-mobile">موبایل</Label>
-            <Input
-              id="ct-mobile"
-              value={f.mobile}
-              onChange={set("mobile")}
-              dir="ltr"
-              inputMode="numeric"
-              placeholder="09121234567"
+            <Label htmlFor="ct-message">پیام *</Label>
+            <Textarea
+              id="ct-message"
+              rows={6}
+              value={f.message}
+              onChange={set("message")}
+              className="rounded-none border-ink/40 bg-background"
+              required
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ct-email">ایمیل</Label>
-            <Input id="ct-email" type="email" value={f.email} onChange={set("email")} dir="ltr" />
+          <Button disabled={busy} className="rounded-none">
+            {busy ? "در حال ارسال..." : "ارسال پیام"}
+          </Button>
+        </form>
+
+        <aside className="ink-panel h-fit p-6 lg:col-span-5">
+          <div className="flex items-center gap-3 border-b border-paper/15 pb-3">
+            <span className="font-mono text-xs font-semibold text-primary">02</span>
+            <h2 className="font-display text-lg font-bold">راه‌های ارتباطی</h2>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ct-subject">موضوع</Label>
-            <Input id="ct-subject" value={f.subject} onChange={set("subject")} />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ct-message">پیام *</Label>
-          <Textarea id="ct-message" rows={6} value={f.message} onChange={set("message")} required />
-        </div>
-        <Button disabled={busy}>{busy ? "در حال ارسال..." : "ارسال پیام"}</Button>
-      </form>
-      <aside className="card-tech space-y-3 p-6 text-sm">
-        <h2 className="font-bold">راه‌های ارتباطی</h2>
-        {store.phone && (
-          <p>
-            تلفن: <span dir="ltr">{store.phone}</span>
-          </p>
-        )}
-        {store.email && (
-          <p>
-            ایمیل: <span dir="ltr">{store.email}</span>
-          </p>
-        )}
-        {store.telegram && (
-          <p>
-            تلگرام: <span dir="ltr">{store.telegram}</span>
-          </p>
-        )}
-        {store.instagram && (
-          <p>
-            اینستاگرام: <span dir="ltr">{store.instagram}</span>
-          </p>
-        )}
-        {store.address && <p>آدرس: {store.address}</p>}
-      </aside>
+          <ul className="mt-5 space-y-4 text-sm">
+            {store.phone && (
+              <li className="flex items-center gap-3 border-b border-paper/10 pb-4">
+                <Phone className="size-4 shrink-0 text-primary" />
+                <span className="text-paper/60">تلفن</span>
+                <span dir="ltr" className="ms-auto font-mono num">
+                  {store.phone}
+                </span>
+              </li>
+            )}
+            {store.email && (
+              <li className="flex items-center gap-3 border-b border-paper/10 pb-4">
+                <Mail className="size-4 shrink-0 text-primary" />
+                <span className="text-paper/60">ایمیل</span>
+                <span dir="ltr" className="ms-auto font-mono text-xs">
+                  {store.email}
+                </span>
+              </li>
+            )}
+            {store.telegram && (
+              <li className="flex items-center gap-3 border-b border-paper/10 pb-4">
+                <Send className="size-4 shrink-0 text-primary" />
+                <span className="text-paper/60">تلگرام</span>
+                <span dir="ltr" className="ms-auto truncate font-mono text-xs">
+                  {store.telegram}
+                </span>
+              </li>
+            )}
+            {store.instagram && (
+              <li className="flex items-center gap-3 border-b border-paper/10 pb-4">
+                <span className="grid size-4 place-items-center font-mono text-xs text-primary">
+                  IG
+                </span>
+                <span className="text-paper/60">اینستاگرام</span>
+                <span dir="ltr" className="ms-auto truncate font-mono text-xs">
+                  {store.instagram}
+                </span>
+              </li>
+            )}
+            {store.address && (
+              <li className="flex items-start gap-3">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                <span className="leading-7 text-paper/80">{store.address}</span>
+              </li>
+            )}
+          </ul>
+        </aside>
+      </div>
     </div>
   );
 }

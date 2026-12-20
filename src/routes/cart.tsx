@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
@@ -30,124 +29,156 @@ function CartPage() {
   if (!ready) {
     return (
       <div className="container-x space-y-3 py-10">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-28 w-full rounded-xl" />
+        <Skeleton className="h-8 w-48 rounded-none" />
+        <Skeleton className="h-28 w-full rounded-none" />
       </div>
     );
   }
 
   if (lines.length === 0) {
     return (
-      <div className="container-x py-20 text-center">
-        <ShoppingCart className="mx-auto size-12 text-muted-foreground" />
-        <h1 className="mt-4 text-2xl font-bold">سبد خرید شما خالی است</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
-        </p>
-        <Button asChild className="mt-6">
-          <Link to="/shop" search={{}}>
-            رفتن به فروشگاه
-          </Link>
-        </Button>
+      <div className="container-x flex justify-center py-16">
+        <div className="card-tech w-full max-w-lg p-10 text-center">
+          <span className="eyebrow">Order sheet / 00</span>
+          <ShoppingCart className="mx-auto mt-4 size-10 text-primary" strokeWidth={1.4} />
+          <h1 className="mt-4 font-display text-2xl font-bold">سبد خرید شما خالی است</h1>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">
+            از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
+          </p>
+          <Button asChild className="mt-6 rounded-none">
+            <Link to="/shop" search={{}}>
+              رفتن به فروشگاه <ArrowLeft />
+            </Link>
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="container-x py-10">
-      <h1 className="text-2xl font-bold">سبد خرید ({toFa(count)} مورد)</h1>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="container-x py-8">
+      <div className="mb-6 flex items-end justify-between border-b-2 border-ink pb-4">
+        <div>
+          <div className="eyebrow flex items-center gap-3">
+            <span className="h-px w-8 bg-primary" /> ORDER SHEET
+          </div>
+          <h1 className="mt-2 font-display text-3xl font-bold">
+            سبد خرید <span className="num text-primary">({toFa(count)})</span>
+          </h1>
+        </div>
+        <Link
+          to="/shop"
+          search={{}}
+          className="hidden font-mono text-[11px] text-muted-foreground hover:text-primary sm:block"
+        >
+          + ADD MORE FILES
+        </Link>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           {loadingProducts && products.length === 0
             ? Array.from({ length: lines.length }).map((_, i) => (
-                <Skeleton key={i} className="h-28 w-full rounded-xl" />
+                <Skeleton key={i} className="h-24 w-full rounded-none" />
               ))
-            : lines.map((l) => {
+            : lines.map((l, idx) => {
                 const p = products.find((x) => x.id === l.productId);
                 if (!p) return null;
                 return (
-                  <Card key={l.productId}>
-                    <CardContent className="flex flex-wrap items-center gap-4 p-4">
-                      <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-                        {p.image_url ? (
-                          <img
-                            src={p.image_url}
-                            alt={p.title}
-                            className="size-full object-cover"
-                            loading="lazy"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="min-w-40 flex-1">
-                        <Link
-                          to="/product/$slug"
-                          params={{ slug: p.slug }}
-                          className="font-semibold hover:text-primary"
-                        >
-                          {p.title}
-                        </Link>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {p.brand?.name} {p.model ? `• ${p.model}` : ""}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1 rounded-lg border p-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          aria-label="کاهش"
-                          onClick={() => void setQuantity(l.productId, l.quantity - 1)}
-                        >
-                          <Minus className="size-4" />
-                        </Button>
-                        <span className="w-8 text-center num">{toFa(l.quantity)}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          aria-label="افزایش"
-                          disabled={p.stock != null && l.quantity >= p.stock}
-                          onClick={() => void setQuantity(l.productId, l.quantity + 1)}
-                        >
-                          <Plus className="size-4" />
-                        </Button>
-                      </div>
-                      <div className="w-32 text-left font-semibold num">
-                        {formatToman(p.price * l.quantity)}
-                      </div>
+                  <div
+                    key={l.productId}
+                    className="card-tech flex flex-wrap items-center gap-4 p-4"
+                  >
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <div className="size-16 shrink-0 overflow-hidden border border-border bg-surface">
+                      {p.image_url ? (
+                        <img
+                          src={p.image_url}
+                          alt={p.title}
+                          className="size-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="min-w-40 flex-1">
+                      <Link
+                        to="/product/$slug"
+                        params={{ slug: p.slug }}
+                        className="font-bold hover:text-primary"
+                      >
+                        {p.title}
+                      </Link>
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground" dir="ltr">
+                        {p.brand?.name} {p.model ? ` / ${p.model}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center border border-ink/30">
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="حذف"
-                        className="text-destructive"
-                        onClick={() => void remove(l.productId)}
+                        className="size-8 rounded-none"
+                        aria-label="کاهش"
+                        onClick={() => void setQuantity(l.productId, l.quantity - 1)}
                       >
-                        <Trash2 className="size-4" />
+                        <Minus className="size-4" />
                       </Button>
-                    </CardContent>
-                  </Card>
+                      <span className="w-8 text-center font-mono text-sm num">
+                        {toFa(l.quantity)}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 rounded-none"
+                        aria-label="افزایش"
+                        disabled={p.stock != null && l.quantity >= p.stock}
+                        onClick={() => void setQuantity(l.productId, l.quantity + 1)}
+                      >
+                        <Plus className="size-4" />
+                      </Button>
+                    </div>
+                    <div className="w-32 text-left font-semibold num">
+                      {formatToman(p.price * l.quantity)}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="حذف"
+                      className="rounded-none text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => void remove(l.productId)}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 );
               })}
-          <Button variant="outline" size="sm" onClick={() => void clear()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-none border-ink/40"
+            onClick={() => void clear()}
+          >
             خالی کردن سبد
           </Button>
         </div>
 
-        <Card className="h-fit lg:sticky lg:top-24">
-          <CardContent className="space-y-4 p-5">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">جمع کل</span>
-              <span className="font-semibold num">{formatToman(subtotal)}</span>
+        <aside className="ink-panel h-fit p-5 lg:sticky lg:top-28">
+          <div className="font-mono text-[10px] tracking-widest text-paper/50">
+            SUMMARY / جمع سفارش
+          </div>
+          <div className="mt-4 space-y-3 border-b border-paper/15 pb-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm text-paper/65">جمع کل</span>
+              <span className="font-display text-2xl font-bold num">{formatToman(subtotal)}</span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              کد تخفیف را در مرحله تسویه‌حساب وارد کنید. همه محصولات دیجیتال و بدون هزینه ارسال
-              هستند.
-            </p>
-            <Button asChild className="w-full" size="lg">
-              <Link to="/checkout">{user ? "ادامه و تسویه‌حساب" : "ورود و تسویه‌حساب"}</Link>
-            </Button>
-          </CardContent>
-        </Card>
+          </div>
+          <p className="mt-4 text-xs leading-6 text-paper/55">
+            کد تخفیف را در مرحله تسویه‌حساب وارد کنید. همه محصولات دیجیتال و بدون هزینه ارسال هستند.
+          </p>
+          <Button asChild className="mt-5 w-full rounded-none" size="lg">
+            <Link to="/checkout">{user ? "ادامه و تسویه‌حساب" : "ورود و تسویه‌حساب"}</Link>
+          </Button>
+        </aside>
       </div>
     </div>
   );

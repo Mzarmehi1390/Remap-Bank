@@ -6,7 +6,6 @@ import { KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CUSTOM_BACKEND } from "@/lib/backend";
 import { useAuth } from "@/lib/auth-context";
@@ -36,18 +35,16 @@ function ResetPasswordPage() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="container-x flex justify-center py-12">
+    <div className="container-x flex justify-center py-10 sm:py-16">
       <div className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-glow">
-            <KeyRound />
-          </span>
-          <h1 className="mt-3 text-2xl font-bold">بازیابی رمز عبور</h1>
-          <p className="mt-1 text-sm text-muted-foreground">رمز عبور جدید حساب خود را وارد کنید.</p>
+        <div className="mb-5">
+          <div className="eyebrow flex items-center gap-3">
+            <span className="h-px w-8 bg-primary" /> PASSWORD RECOVERY
+          </div>
+          <h1 className="mt-3 font-display text-3xl font-bold">بازیابی رمز عبور</h1>
+          <p className="mt-2 text-sm text-muted-foreground">رمز عبور جدید حساب خود را وارد کنید.</p>
         </div>
-        <Card>
-          <CardContent className="p-5">{children}</CardContent>
-        </Card>
+        <div className="card-tech border-2 border-ink p-6">{children}</div>
       </div>
     </div>
   );
@@ -82,6 +79,7 @@ function NewPasswordForm({
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          className="rounded-none border-ink/40 bg-background"
           required
         />
         <p className="text-xs text-muted-foreground">حداقل ۸ کاراکتر.</p>
@@ -95,10 +93,11 @@ function NewPasswordForm({
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
+          className="rounded-none border-ink/40 bg-background"
           required
         />
       </div>
-      <Button type="submit" className="w-full" disabled={saving}>
+      <Button type="submit" className="w-full rounded-none" disabled={saving}>
         {saving && <Loader2 className="size-4 animate-spin" />} ذخیره رمز جدید
       </Button>
     </form>
@@ -111,27 +110,25 @@ function CustomReset({ token }: { token: string | undefined }) {
 
   if (!token) {
     return (
-      <div className="container-x flex justify-center py-12">
+      <div className="container-x flex justify-center py-10 sm:py-16">
         <div className="w-full max-w-md">
-          <div className="mb-6 text-center">
-            <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-glow">
-              <KeyRound />
+          <div className="mb-5">
+            <span className="grid size-11 place-items-center bg-ink text-primary">
+              <KeyRound className="size-5" />
             </span>
-            <h1 className="mt-3 text-2xl font-bold">تغییر رمز عبور</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="mt-4 font-display text-3xl font-bold">تغییر رمز عبور</h1>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">
               برای دریافت لینک بازیابی، در صفحه ورود روی «رمز عبور را فراموش کرده‌اید؟» بزنید. یا
               وارد حساب شوید و از بخش «اطلاعات حساب» رمز را عوض کنید.
             </p>
           </div>
-          <Card>
-            <CardContent className="flex flex-col gap-3 p-5 text-center">
-              <Button asChild className="w-full">
-                <Link to="/auth" search={{}}>
-                  رفتن به صفحه ورود
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="card-tech border-2 border-ink p-5 text-center">
+            <Button asChild className="w-full rounded-none">
+              <Link to="/auth" search={{}}>
+                رفتن به صفحه ورود
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -174,16 +171,16 @@ function SupabaseReset() {
     <Shell>
       {loading ? (
         <div className="space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full rounded-none" />
+          <Skeleton className="h-10 w-full rounded-none" />
+          <Skeleton className="h-10 w-full rounded-none" />
         </div>
       ) : !user || hashError ? (
         <div className="space-y-4 text-center">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm leading-7 text-muted-foreground">
             لینک بازیابی نامعتبر یا منقضی شده است. دوباره درخواست بازیابی رمز دهید.
           </p>
-          <Button asChild className="w-full">
+          <Button asChild className="w-full rounded-none">
             <Link to="/auth" search={{}}>
               بازگشت به صفحه ورود
             </Link>

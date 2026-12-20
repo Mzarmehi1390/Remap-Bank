@@ -61,14 +61,28 @@ function ProfilePage() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <form onSubmit={save} className="card-tech space-y-4 p-6">
-        <h2 className="font-bold">اطلاعات شخصی</h2>
+        <div className="flex items-center gap-3 border-b border-border pb-3">
+          <span className="font-mono text-xs font-semibold text-primary">01</span>
+          <h2 className="font-display text-lg font-bold">اطلاعات شخصی</h2>
+        </div>
         <div className="space-y-1.5">
           <Label htmlFor="pf-email">ایمیل</Label>
-          <Input id="pf-email" value={user?.email ?? ""} disabled dir="ltr" />
+          <Input
+            id="pf-email"
+            value={user?.email ?? ""}
+            disabled
+            dir="ltr"
+            className="rounded-none border-ink/30 bg-surface font-mono text-xs"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="pf-name">نام و نام خانوادگی</Label>
-          <Input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            id="pf-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="rounded-none border-ink/40 bg-background"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="pf-mobile">موبایل</Label>
@@ -79,12 +93,18 @@ function ProfilePage() {
             dir="ltr"
             inputMode="numeric"
             placeholder="09xxxxxxxxx"
+            className="rounded-none border-ink/40 bg-background"
           />
         </div>
-        <Button disabled={busy}>ذخیره</Button>
+        <Button disabled={busy} className="rounded-none">
+          ذخیره
+        </Button>
       </form>
       <form onSubmit={changePassword} className="card-tech space-y-4 p-6">
-        <h2 className="font-bold">تغییر رمز عبور</h2>
+        <div className="flex items-center gap-3 border-b border-border pb-3">
+          <span className="font-mono text-xs font-semibold text-primary">02</span>
+          <h2 className="font-display text-lg font-bold">تغییر رمز عبور</h2>
+        </div>
         <div className="space-y-1.5">
           <Label htmlFor="pw-current">رمز فعلی</Label>
           <Input
@@ -94,6 +114,7 @@ function ProfilePage() {
             value={pw.current}
             onChange={(e) => setPw({ ...pw, current: e.target.value })}
             dir="ltr"
+            className="rounded-none border-ink/40 bg-background"
           />
         </div>
         <div className="space-y-1.5">
@@ -105,10 +126,11 @@ function ProfilePage() {
             value={pw.next}
             onChange={(e) => setPw({ ...pw, next: e.target.value })}
             dir="ltr"
+            className="rounded-none border-ink/40 bg-background"
           />
         </div>
         <p className="text-xs text-muted-foreground">حداقل ۸ کاراکتر.</p>
-        <Button disabled={busy} variant="outline">
+        <Button disabled={busy} variant="outline" className="rounded-none border-ink">
           تغییر رمز
         </Button>
       </form>

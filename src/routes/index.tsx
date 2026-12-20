@@ -1,6 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileCheck2, Headset, ShieldCheck, Zap } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Download,
+  FileCheck2,
+  Headset,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site/ProductCard";
 import { getCatalogMeta, listProducts } from "@/lib/catalog.functions";
@@ -64,21 +72,25 @@ export const Route = createFileRoute("/")({
 
 const features = [
   {
+    num: "01",
     icon: Zap,
     title: "دانلود فوری",
     desc: "بلافاصله پس از پرداخت، لینک دانلود در حساب شما فعال می‌شود.",
   },
   {
+    num: "02",
     icon: FileCheck2,
     title: "فایل‌های تست‌شده",
     desc: "همهٔ فایل‌ها روی خودرو تست شده‌اند و چک‌سام آن‌ها ثبت می‌شود.",
   },
   {
+    num: "03",
     icon: ShieldCheck,
     title: "پرداخت امن",
     desc: "پرداخت از طریق درگاه زرین‌پال با کلیه کارت‌های شتاب.",
   },
   {
+    num: "04",
     icon: Headset,
     title: "پشتیبانی تخصصی",
     desc: "پاسخ‌گویی توسط تیم متخصص تعمیرات و ریمپ ایسیو.",
@@ -92,138 +104,285 @@ function HomePage() {
 
   return (
     <div>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border/60">
-        <div className="absolute inset-0 grid-bg" />
-        <div className="container-x relative grid gap-10 py-16 md:py-24 lg:grid-cols-2 lg:items-center">
-          <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs text-primary">
-              <span className="size-1.5 rounded-full bg-primary animate-pulse-soft" /> بیش از{" "}
-              {toFa(meta.brands.length)} برند ایسیو
-            </span>
-            <h1 className="mt-5 text-4xl font-black leading-[1.2] md:text-6xl">
-              فایل‌های تخصصی ایسیو، <span className="text-gradient">آماده دانلود</span>
+      {/* ── Hero ─────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden border-b-2 border-ink">
+        <div className="container-x grid gap-10 py-10 lg:grid-cols-12 lg:gap-8 lg:py-16">
+          <div className="flex flex-col justify-center lg:col-span-6 xl:col-span-7">
+            <div className="eyebrow flex items-center gap-3">
+              <span className="h-px w-10 bg-primary" />
+              <span className="text-ink">INDEX 01</span>
+              <span>/</span>
+              <span dir="ltr">ECU FILE ARCHIVE</span>
+            </div>
+            <h1 className="mt-6 font-display text-[2.6rem] font-bold leading-[1.15] tracking-tight sm:text-6xl xl:text-7xl">
+              فایل ایسیو،
+              <br />
+              <span className="relative inline-block text-primary">دقیق و تست‌شده.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground md:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-8 text-muted-foreground md:text-lg">
               فایل ریمپ، داموس/مپ‌پک و دامپ خام برای ایسیوهای رایج خودروهای ایرانی. تست‌شده، با
-              پرداخت امن و دانلود فوری.
+              پرداخت امن و دانلود فوری پس از خرید.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" asChild className="shadow-glow">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button size="lg" asChild className="rounded-none shadow-glow">
                 <Link to="/shop" search={{}}>
                   مشاهده محصولات <ArrowLeft />
                 </Link>
               </Button>
-              <Button size="lg" variant="outline" asChild>
+              <Button size="lg" variant="outline" asChild className="rounded-none border-ink">
                 <Link to="/faq">راهنمای خرید</Link>
               </Button>
             </div>
+
+            {/* Live counters from the catalog */}
+            <dl className="mt-10 grid max-w-lg grid-cols-3 border-t border-ink">
+              <div className="border-s border-ink py-3 pl-4">
+                <dt className="eyebrow">برند ایسیو</dt>
+                <dd className="mt-1 font-display text-3xl font-bold num">
+                  {toFa(meta.brands.length)}
+                </dd>
+              </div>
+              <div className="border-s border-ink px-4 py-3">
+                <dt className="eyebrow">دسته‌بندی</dt>
+                <dd className="mt-1 font-display text-3xl font-bold num">
+                  {toFa(meta.categories.length)}
+                </dd>
+              </div>
+              <div className="px-4 py-3">
+                <dt className="eyebrow">خانواده خودرو</dt>
+                <dd className="mt-1 font-display text-3xl font-bold num">
+                  {toFa(meta.groups.length)}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+
+          {/* Visual panel */}
+          <div className="relative lg:col-span-6 xl:col-span-5">
+            <div className="relative border-2 border-ink bg-ink">
+              <img
+                src="/hero-ecu.png"
+                alt="برد الکترونیکی ایسیو خودرو"
+                width={1248}
+                height={832}
+                className="block aspect-[4/3] w-full object-cover"
+              />
+              {/* registration marks */}
+              <span className="pointer-events-none absolute right-2 top-2 size-4 border-r-2 border-t-2 border-paper" />
+              <span className="pointer-events-none absolute bottom-2 left-2 size-4 border-b-2 border-l-2 border-paper" />
+              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-ink/90 px-3 py-2 font-mono text-[10px] tracking-widest text-paper">
+                <span dir="ltr">FIG. 01 — ECU BOARD / BENCH VIEW</span>
+                <span className="hidden text-primary sm:inline" dir="ltr">
+                  ● READY
+                </span>
+              </div>
+            </div>
+            <div
+              className="absolute -bottom-4 right-4 hidden -rotate-1 border border-ink bg-primary px-3 py-2 font-mono text-[10px] tracking-widest text-primary-foreground shadow-glow sm:block"
+              dir="ltr"
+            >
+              RMP · DAMOS · DUMP
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Category index (dark band) ───────────────────────── */}
+      {meta.categories.length > 0 && (
+        <section className="ink-panel border-b-2 border-ink">
+          <div className="container-x flex items-center justify-between py-4">
+            <span className="eyebrow text-paper/50">Categories / دسته‌بندی فایل‌ها</span>
+            <Link
+              to="/shop"
+              search={{}}
+              className="font-mono text-[11px] tracking-wider text-paper/70 transition hover:text-primary"
+            >
+              ALL FILES →
+            </Link>
+          </div>
+          <div className="container-x grid border-t border-paper/15 sm:grid-cols-2 lg:grid-cols-4">
             {meta.categories.map((c, i) => (
               <Link
                 key={c.id}
                 to="/shop"
                 search={{ category: c.slug }}
-                className="card-tech group relative flex flex-col justify-between overflow-hidden p-5 transition hover:shadow-glow animate-fade-up"
-                style={{ animationDelay: `${i * 90}ms` }}
+                className="group relative flex flex-col justify-between gap-8 border-paper/15 p-5 transition-colors hover:bg-primary sm:border-s sm:first:border-s-0 max-sm:border-t max-sm:first:border-t-0"
               >
-                <Download className="size-8 text-primary" strokeWidth={1.4} />
-                <div className="mt-8">
-                  <div className="font-bold">{c.name}</div>
-                  <div className="mt-1 font-mono text-[11px] uppercase text-muted-foreground">
-                    {c.subtitle}
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] text-paper/50 group-hover:text-primary-foreground/80">
+                    {toFa(String(i + 1).padStart(2, "0"))}
+                  </span>
+                  <ArrowUpRight className="size-5 text-paper/40 transition group-hover:text-primary-foreground" />
+                </div>
+                <div>
+                  <div className="font-display text-xl font-bold">{c.name}</div>
+                  <div
+                    className="mt-1 font-mono text-[10px] uppercase tracking-wider text-paper/50 group-hover:text-primary-foreground/80"
+                    dir="ltr"
+                  >
+                    {c.subtitle || "ECU FILES"}
                   </div>
                 </div>
-                <ArrowLeft className="absolute bottom-5 left-5 size-4 text-muted-foreground transition group-hover:-translate-x-1 group-hover:text-primary" />
               </Link>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Brands */}
-      <section className="container-x py-10">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {meta.brands.map((b) => (
-            <Link
-              key={b.id}
-              to="/shop"
-              search={{ brand: b.slug }}
-              className="rounded-full border bg-surface px-4 py-1.5 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
-            >
-              <span className="font-mono">{b.name_en}</span>{" "}
-              <span className="opacity-70">{b.name}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* ── Brands ───────────────────────────────────────────── */}
+      {meta.brands.length > 0 && (
+        <section className="border-b border-border bg-card">
+          <div className="container-x flex flex-col gap-3 py-5 sm:flex-row sm:items-center">
+            <span className="eyebrow shrink-0 text-ink">Brands / برندها</span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:border-s sm:border-border sm:ps-5">
+              {meta.brands.map((b) => (
+                <Link
+                  key={b.id}
+                  to="/shop"
+                  search={{ brand: b.slug }}
+                  className="group flex items-baseline gap-1.5 text-sm text-muted-foreground transition hover:text-primary"
+                >
+                  <span
+                    className="font-mono font-semibold text-ink transition group-hover:text-primary"
+                    dir="ltr"
+                  >
+                    {b.name_en}
+                  </span>
+                  <span className="text-xs">{b.name}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-      {/* Featured */}
+      {/* ── Featured ─────────────────────────────────────────── */}
       {featured.items.length > 0 && (
         <Section
+          index="02"
           title="محصولات ویژه"
           desc="پرفروش‌ترین و پرکاربردترین فایل‌ها"
           link={{ label: "همه محصولات", search: {} }}
         >
-          {featured.items.map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {featured.items.map((p, i) => (
+            <ProductCard key={p.id} product={p} index={i} />
           ))}
         </Section>
       )}
 
-      {/* Features */}
-      <section className="container-x py-12">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((f) => (
-            <div key={f.title} className="card-tech p-5">
-              <f.icon className="size-7 text-primary" strokeWidth={1.6} />
-              <h3 className="mt-4 font-bold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-7 text-muted-foreground">{f.desc}</p>
+      {/* ── Service ledger ───────────────────────────────────── */}
+      <section className="border-y-2 border-ink bg-card">
+        <div className="container-x py-12">
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <div className="eyebrow flex items-center gap-3">
+                <span className="h-px w-10 bg-primary" />
+                SERVICE PROTOCOL
+              </div>
+              <h2 className="mt-4 font-display text-3xl font-bold leading-tight">
+                روش کار ما،
+                <br />
+                ساده و شفاف.
+              </h2>
+              <p className="mt-4 max-w-sm text-sm leading-7 text-muted-foreground">
+                هر فایل پیش از انتشار بررسی می‌شود. خرید کنید، بلافاصله دانلود کنید و در صورت نیاز،
+                از پشتیبانی تخصصی کمک بگیرید.
+              </p>
             </div>
-          ))}
+            <div className="grid sm:grid-cols-2 lg:col-span-8">
+              {features.map((f, i) => (
+                <div
+                  key={f.title}
+                  className={
+                    "group relative border-t border-ink p-5 transition-colors hover:bg-background " +
+                    (i % 2 === 0 ? "sm:border-s sm:border-s-ink" : "")
+                  }
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-semibold text-primary">{f.num}</span>
+                    <f.icon
+                      className="size-5 text-ink/70 transition group-hover:text-primary"
+                      strokeWidth={1.6}
+                    />
+                  </div>
+                  <h3 className="mt-6 font-display text-lg font-bold">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Newest */}
+      {/* ── Newest ───────────────────────────────────────────── */}
       <Section
+        index="03"
         title="جدیدترین فایل‌ها"
         desc="آخرین فایل‌های اضافه‌شده به بانک"
         link={{ label: "مشاهده همه", search: { sort: "newest" as const } }}
       >
-        {newest.items.map((p) => (
-          <ProductCard key={p.id} product={p} />
+        {newest.items.map((p, i) => (
+          <ProductCard key={p.id} product={p} index={i} />
         ))}
       </Section>
+
+      {/* ── Closing band ─────────────────────────────────────── */}
+      <section className="border-t-2 border-ink bg-primary text-primary-foreground">
+        <div className="container-x flex flex-col items-start justify-between gap-6 py-10 md:flex-row md:items-center">
+          <div>
+            <div className="font-mono text-[10px] tracking-[0.24em] opacity-80" dir="ltr">
+              NEXT STEP / FIND YOUR ECU
+            </div>
+            <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">
+              فایل مناسب ایسیو خودروی خود را پیدا کنید.
+            </h2>
+          </div>
+          <Button
+            size="lg"
+            variant="secondary"
+            asChild
+            className="rounded-none shadow-[5px_5px_0_0_var(--paper)]"
+          >
+            <Link to="/shop" search={{}}>
+              ورود به فروشگاه <ArrowLeft />
+            </Link>
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }
 
 function Section({
+  index,
   title,
   desc,
   link,
   children,
 }: {
+  index: string;
   title: string;
   desc: string;
   link: { label: string; search: Record<string, unknown> };
   children: React.ReactNode;
 }) {
   return (
-    <section className="container-x py-12">
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-extrabold">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+    <section className="container-x py-14">
+      <div className="mb-8 flex flex-col gap-4 border-b border-ink pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span className="font-mono text-xs font-semibold text-primary">{index}</span>
+          <div>
+            <h2 className="font-display text-2xl font-bold sm:text-3xl">{title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+          </div>
         </div>
-        <Button variant="ghost" asChild>
+        <Button variant="ghost" asChild className="self-start rounded-none sm:self-auto">
           <Link to="/shop" search={link.search}>
             {link.label} <ArrowLeft />
           </Link>
         </Button>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
     </section>
   );
 }

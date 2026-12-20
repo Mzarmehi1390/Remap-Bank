@@ -6,10 +6,13 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const previewHost = process.env["PREVIEW_HOSTNAME"];
+
 export default defineConfig({
+  vite: previewHost ? { server: { allowedHosts: [previewHost] } } : {},
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
+    // nitro/vite builds from it
     server: { entry: "server" },
   },
 });

@@ -184,7 +184,12 @@ function AdminSettings() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">تنظیمات سایت</h1>
+      <div className="border-b-2 border-ink pb-4">
+        <div className="eyebrow flex items-center gap-3">
+          <span className="h-px w-8 bg-primary" /> SETTINGS / 07
+        </div>
+        <h1 className="mt-1.5 font-display text-3xl font-bold">تنظیمات سایت</h1>
+      </div>
 
       <form onSubmit={submitStore} className="card-tech grid gap-3 p-4 sm:grid-cols-2">
         <h2 className="text-lg font-bold sm:col-span-2">اطلاعات فروشگاه</h2>
@@ -248,7 +253,7 @@ function AdminSettings() {
             onChange={(e) => setStore({ ...store, address: e.target.value })}
           />
         </div>
-        <Button disabled={saving !== null} className="sm:col-span-2">
+        <Button disabled={saving !== null} className="rounded-none sm:col-span-2">
           {saving === "store" ? "در حال ذخیره…" : "ذخیره اطلاعات فروشگاه"}
         </Button>
       </form>
@@ -281,7 +286,7 @@ function AdminSettings() {
             onChange={(e) => setCustomersText(e.target.value)}
           />
         </div>
-        <Button disabled={saving !== null}>
+        <Button disabled={saving !== null} className="rounded-none">
           {saving === "about" ? "در حال ذخیره…" : "ذخیره صفحه درباره ما"}
         </Button>
       </form>
@@ -303,11 +308,11 @@ function AdminSettings() {
           />
         </label>
         {payment.zarinpal_sandbox !== false ? (
-          <p className="rounded-lg bg-destructive/10 p-3 text-xs text-destructive">
+          <p className="border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
             فروشگاه در حالت آزمایشی است و پرداخت‌ها واقعی نیستند.
           </p>
         ) : (
-          <p className="rounded-lg bg-success/10 p-3 text-xs text-success">
+          <p className="border border-success/30 bg-success/10 p-3 text-xs text-success">
             درگاه در حالت واقعی است.
           </p>
         )}
@@ -332,12 +337,16 @@ function AdminSettings() {
               onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })}
             />
           </div>
-          <Button className="sm:col-span-2">افزودن سوال</Button>
+          <Button className="rounded-none sm:col-span-2">افزودن سوال</Button>
         </form>
         <div className="space-y-2">
           {settings.data.faqs.map((f) =>
             editingFaq?.id === f.id ? (
-              <form key={f.id} onSubmit={saveFaq} className="space-y-2 rounded-lg border p-3">
+              <form
+                key={f.id}
+                onSubmit={saveFaq}
+                className="space-y-2 border border-ink/25 bg-background p-3"
+              >
                 <Input
                   aria-label="سوال"
                   value={editingFaq.question}
@@ -364,7 +373,7 @@ function AdminSettings() {
             ) : (
               <div
                 key={f.id}
-                className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"
+                className="flex flex-wrap items-start justify-between gap-3 border border-ink/20 bg-background p-3"
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold">{f.question}</div>

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -19,19 +19,27 @@ function WishlistPage() {
   });
   if (!ready)
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-72 rounded-xl" />
+          <Skeleton key={i} className="h-72 rounded-none" />
         ))}
       </div>
     );
   if (!ids.length)
-    return <p className="py-12 text-center text-muted-foreground">لیست علاقه‌مندی شما خالی است.</p>;
+    return (
+      <div className="card-tech flex flex-col items-center gap-3 p-12 text-center text-muted-foreground">
+        <span className="eyebrow">WISHLIST / 00</span>
+        <p>لیست علاقه‌مندی شما خالی است.</p>
+        <Link to="/shop" search={{}} className="text-primary underline underline-offset-4">
+          دیدن محصولات فروشگاه
+        </Link>
+      </div>
+    );
   if (isLoading)
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {ids.map((i) => (
-          <Skeleton key={i} className="h-72 rounded-xl" />
+          <Skeleton key={i} className="h-72 rounded-none" />
         ))}
       </div>
     );
@@ -46,7 +54,7 @@ function WishlistPage() {
       </p>
     );
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {data.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}

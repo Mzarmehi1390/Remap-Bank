@@ -22,10 +22,11 @@ import { CUSTOM_BACKEND } from "@/lib/backend";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="max-w-md text-center">
-        <p className="font-mono text-7xl font-bold text-gradient">404</p>
-        <h2 className="mt-4 text-xl font-semibold">صفحه پیدا نشد</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="card-tech max-w-md p-8 text-center">
+        <p className="eyebrow">Error / 404</p>
+        <p className="mt-2 font-mono text-7xl font-bold text-primary">404</p>
+        <h1 className="mt-4 text-xl font-bold">صفحه پیدا نشد</h1>
+        <p className="mt-2 text-sm leading-7 text-muted-foreground">
           صفحه‌ای که دنبالش هستید وجود ندارد یا جابه‌جا شده است.
         </p>
         <Button asChild className="mt-6">
@@ -41,9 +42,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">مشکلی پیش آمد</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="card-tech max-w-md p-8 text-center">
+        <p className="eyebrow">Fault / خطا</p>
+        <h1 className="mt-2 text-xl font-bold">مشکلی پیش آمد</h1>
+        <p className="mt-2 text-sm leading-7 text-muted-foreground">
           {error.message || "خطای غیرمنتظره. دوباره تلاش کنید."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -73,7 +75,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "بانک ریمپ" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#15171d" },
+      { name: "theme-color", content: "#f2efe6" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -81,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/favicon.svg" },
@@ -95,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="fa" dir="rtl" className="dark">
+    <html lang="fa" dir="rtl">
       <head>
         <HeadContent />
       </head>

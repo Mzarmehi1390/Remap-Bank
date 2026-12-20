@@ -63,7 +63,7 @@ const empty: Form = {
   download_limit: "5",
   download_days: "30",
 };
-const sel = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
+const sel = "h-9 w-full rounded-none border border-ink/40 bg-background px-2 text-sm";
 const statusFa = { draft: "پیش‌نویس", published: "منتشر شده", archived: "بایگانی" } as const;
 
 function AdminProducts() {
@@ -181,35 +181,40 @@ function AdminProducts() {
     return (
       <form onSubmit={save} className="space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{f.id ? "ویرایش محصول" : "محصول جدید"}</h1>
-          <Button type="button" variant="ghost" onClick={() => setF(null)}>
+          <h1 className="font-display text-2xl font-bold">
+            {f.id ? "ویرایش محصول" : "محصول جدید"}
+          </h1>
+          <Button type="button" variant="ghost" className="rounded-none" onClick={() => setF(null)}>
             انصراف
           </Button>
         </div>
         <div className="card-tech grid gap-3 p-4 sm:grid-cols-2">
           <div>
-            <Label>عنوان</Label>
-            <Input value={f.title} onChange={(e) => set("title", e.target.value)} />
+            <Label htmlFor="ap-title">عنوان</Label>
+            <Input id="ap-title" value={f.title} onChange={(e) => set("title", e.target.value)} />
           </div>
           <div>
-            <Label>اسلاگ (آدرس)</Label>
+            <Label htmlFor="ap-slug">اسلاگ (آدرس)</Label>
             <Input
+              id="ap-slug"
               dir="ltr"
               value={f.slug}
               onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/\s+/g, "-"))}
             />
           </div>
           <div className="sm:col-span-2">
-            <Label>توضیحات</Label>
+            <Label htmlFor="ap-desc">توضیحات</Label>
             <Textarea
+              id="ap-desc"
               rows={4}
               value={f.description}
               onChange={(e) => set("description", e.target.value)}
             />
           </div>
           <div>
-            <Label>دسته‌بندی</Label>
+            <Label htmlFor="ap-cat">دسته‌بندی</Label>
             <select
+              id="ap-cat"
               className={sel}
               value={f.category_id}
               onChange={(e) => set("category_id", e.target.value)}
@@ -223,8 +228,9 @@ function AdminProducts() {
             </select>
           </div>
           <div>
-            <Label>برند ECU</Label>
+            <Label htmlFor="ap-brand">برند ECU</Label>
             <select
+              id="ap-brand"
               className={sel}
               value={f.brand_id}
               onChange={(e) => set("brand_id", e.target.value)}
@@ -238,32 +244,53 @@ function AdminProducts() {
             </select>
           </div>
           <div>
-            <Label>مدل ECU</Label>
-            <Input dir="ltr" value={f.model} onChange={(e) => set("model", e.target.value)} />
-          </div>
-          <div>
-            <Label>خودرو</Label>
-            <Input value={f.vehicle} onChange={(e) => set("vehicle", e.target.value)} />
-          </div>
-          <div>
-            <Label>قیمت (تومان)</Label>
-            <Input type="number" value={f.price} onChange={(e) => set("price", e.target.value)} />
-          </div>
-          <div>
-            <Label>قیمت قبل از تخفیف</Label>
+            <Label htmlFor="ap-model">مدل ECU</Label>
             <Input
+              id="ap-model"
+              dir="ltr"
+              value={f.model}
+              onChange={(e) => set("model", e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="ap-vehicle">خودرو</Label>
+            <Input
+              id="ap-vehicle"
+              value={f.vehicle}
+              onChange={(e) => set("vehicle", e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="ap-price">قیمت (تومان)</Label>
+            <Input
+              id="ap-price"
+              type="number"
+              value={f.price}
+              onChange={(e) => set("price", e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="ap-compare">قیمت قبل از تخفیف</Label>
+            <Input
+              id="ap-compare"
               type="number"
               value={f.compare_at_price}
               onChange={(e) => set("compare_at_price", e.target.value)}
             />
           </div>
           <div>
-            <Label>موجودی (خالی = نامحدود)</Label>
-            <Input type="number" value={f.stock} onChange={(e) => set("stock", e.target.value)} />
+            <Label htmlFor="ap-stock">موجودی (خالی = نامحدود)</Label>
+            <Input
+              id="ap-stock"
+              type="number"
+              value={f.stock}
+              onChange={(e) => set("stock", e.target.value)}
+            />
           </div>
           <div>
-            <Label>وضعیت</Label>
+            <Label htmlFor="ap-status">وضعیت</Label>
             <select
+              id="ap-status"
               className={sel}
               value={f.status}
               onChange={(e) => set("status", e.target.value)}
@@ -276,16 +303,18 @@ function AdminProducts() {
             </select>
           </div>
           <div>
-            <Label>سقف دفعات دانلود</Label>
+            <Label htmlFor="ap-dl-limit">سقف دفعات دانلود</Label>
             <Input
+              id="ap-dl-limit"
               type="number"
               value={f.download_limit}
               onChange={(e) => set("download_limit", e.target.value)}
             />
           </div>
           <div>
-            <Label>مهلت دانلود (روز)</Label>
+            <Label htmlFor="ap-dl-days">مهلت دانلود (روز)</Label>
             <Input
+              id="ap-dl-days"
               type="number"
               value={f.download_days}
               onChange={(e) => set("download_days", e.target.value)}
@@ -304,13 +333,14 @@ function AdminProducts() {
                   <button
                     type="button"
                     key={g.slug}
+                    aria-pressed={on}
                     onClick={() =>
                       set(
                         "group_slugs",
                         on ? f.group_slugs.filter((s) => s !== g.slug) : [...f.group_slugs, g.slug],
                       )
                     }
-                    className={`rounded-full border px-3 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                    className={`border px-3 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-ink/30"}`}
                   >
                     {g.label}
                   </button>
@@ -319,8 +349,9 @@ function AdminProducts() {
             </div>
           </div>
           <div>
-            <Label>تصویر (حداکثر ۵MB)</Label>
+            <Label htmlFor="ap-image">تصویر (حداکثر ۵MB)</Label>
             <Input
+              id="ap-image"
               type="file"
               accept="image/*"
               onChange={(e) => setImgFile(e.target.files?.[0] ?? null)}
@@ -339,8 +370,12 @@ function AdminProducts() {
             )}
           </div>
           <div>
-            <Label>فایل محصول (حداکثر ۵۰MB)</Label>
-            <Input type="file" onChange={(e) => setDataFile(e.target.files?.[0] ?? null)} />
+            <Label htmlFor="ap-file">فایل محصول (حداکثر ۵۰MB)</Label>
+            <Input
+              id="ap-file"
+              type="file"
+              onChange={(e) => setDataFile(e.target.files?.[0] ?? null)}
+            />
             {f.file_path && (
               <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
                 {f.file_name}{" "}
@@ -355,7 +390,7 @@ function AdminProducts() {
             )}
           </div>
         </div>
-        <Button disabled={saving} className="w-full">
+        <Button disabled={saving} className="w-full rounded-none">
           {saving ? "در حال ذخیره…" : "ذخیره محصول"}
         </Button>
       </form>
@@ -365,15 +400,22 @@ function AdminProducts() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">محصولات</h1>
-        <div className="flex gap-2">
+        <div>
+          <div className="eyebrow flex items-center gap-3">
+            <span className="h-px w-8 bg-primary" /> PRODUCTS / 02
+          </div>
+          <h1 className="mt-1.5 font-display text-3xl font-bold">محصولات</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Input
+            aria-label="جستجوی عنوان محصول"
             placeholder="جستجوی عنوان…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="w-56"
+            className="w-44 rounded-none border-ink/40 bg-card sm:w-56"
           />
           <Button
+            className="rounded-none"
             onClick={() => {
               setImgFile(null);
               setDataFile(null);
@@ -385,13 +427,13 @@ function AdminProducts() {
         </div>
       </div>
       {list.isLoading ? (
-        <Skeleton className="h-60" />
+        <Skeleton className="h-60 rounded-none" />
       ) : list.error ? (
         <p className="text-destructive">خطا در بارگذاری</p>
       ) : (
         <div className="card-tech overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-muted-foreground">
+            <thead className="border-b border-ink/30 font-mono text-[11px] text-muted-foreground">
               <tr>
                 <th className="p-3 text-right">عنوان</th>
                 <th className="text-right">قیمت</th>
@@ -415,10 +457,20 @@ function AdminProducts() {
                   <td>{formatNumber(p.sold_count)}</td>
                   <td>{p.file_path ? "✓" : <span className="text-destructive">ندارد</span>}</td>
                   <td className="whitespace-nowrap">
-                    <Button size="sm" variant="ghost" onClick={() => edit(p.id)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-none border-ink/40"
+                      onClick={() => edit(p.id)}
+                    >
                       ویرایش
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => remove(p.id)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="rounded-none text-destructive hover:text-destructive"
+                      onClick={() => remove(p.id)}
+                    >
                       حذف
                     </Button>
                   </td>
