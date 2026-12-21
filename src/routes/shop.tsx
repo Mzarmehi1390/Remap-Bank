@@ -16,6 +16,8 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { ProductCard, ProductCardSkeleton } from "@/components/site/ProductCard";
 import { getCatalogMeta, listProducts, type ListFilters } from "@/lib/catalog.functions";
 import { toFa } from "@/lib/format";
+import { Hydrate } from "@tanstack/react-start";
+import { idle } from "@tanstack/react-start/hydration";
 import { cn } from "@/lib/utils";
 
 const searchSchema = z.object({
@@ -186,108 +188,110 @@ function ShopPage() {
         </div>
       </section>
 
-      <div className="container-x py-8">
-        {chips.length > 0 && (
-          <div className="mb-6 flex flex-wrap items-center gap-2">
-            <span className="eyebrow me-1">Active filters</span>
-            {chips.map((c) => (
-              <button
-                key={c.label}
-                onClick={c.clear}
-                className="inline-flex items-center gap-1.5 border border-ink bg-card px-2.5 py-1 text-xs transition hover:border-primary hover:text-primary"
-              >
-                {c.label} <X className="size-3" />
-              </button>
-            ))}
-            <Button variant="link" size="sm" onClick={() => navigate({ search: {} })}>
-              پاک کردن همه
-            </Button>
-          </div>
-        )}
-
-        <div className="grid gap-8 lg:grid-cols-[248px_1fr]">
-          <aside className="hidden lg:block">
-            <div className="card-tech sticky top-24 p-5">
-              <div className="mb-4 flex items-center justify-between border-b border-ink pb-3">
-                <span className="eyebrow text-ink">Filter / فیلتر</span>
-                <Filter className="size-3.5 text-primary" />
-              </div>
-              {filters}
+      <Hydrate when={idle()}>
+        <div className="container-x py-8">
+          {chips.length > 0 && (
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              <span className="eyebrow me-1">Active filters</span>
+              {chips.map((c) => (
+                <button
+                  key={c.label}
+                  onClick={c.clear}
+                  className="inline-flex items-center gap-1.5 border border-ink bg-card px-2.5 py-1 text-xs transition hover:border-primary hover:text-primary"
+                >
+                  {c.label} <X className="size-3" />
+                </button>
+              ))}
+              <Button variant="link" size="sm" onClick={() => navigate({ search: {} })}>
+                پاک کردن همه
+              </Button>
             </div>
-          </aside>
-          <div>
-            {items.length === 0 && !isFetching ? (
-              <div className="card-tech flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
-                <SearchX className="size-10 text-primary" strokeWidth={1.4} />
-                <p className="font-display text-lg font-bold">محصولی با این مشخصات پیدا نشد</p>
-                <p className="text-sm text-muted-foreground">
-                  فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید.
-                </p>
-                <Button
-                  variant="outline"
-                  className="mt-2 rounded-none border-ink"
-                  onClick={() => navigate({ search: {} })}
-                >
-                  نمایش همه محصولات
-                </Button>
+          )}
+
+          <div className="grid gap-8 lg:grid-cols-[248px_1fr]">
+            <aside className="hidden lg:block">
+              <div className="card-tech sticky top-24 p-5">
+                <div className="mb-4 flex items-center justify-between border-b border-ink pb-3">
+                  <span className="eyebrow text-ink">Filter / فیلتر</span>
+                  <Filter className="size-3.5 text-primary" />
+                </div>
+                {filters}
               </div>
-            ) : (
-              <div
-                className={cn(
-                  "grid gap-5 transition-opacity sm:grid-cols-2 xl:grid-cols-3",
-                  isFetching && "opacity-60",
-                )}
-              >
-                {items.map((p, i) => (
-                  <ProductCard key={p.id} product={p} index={i} />
-                ))}
-              </div>
-            )}
-            {pages > 1 && (
-              <nav
-                className="mt-10 flex flex-wrap items-center justify-center gap-1 border-t border-ink pt-6"
-                aria-label="صفحه‌بندی"
-              >
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-none border-ink"
-                  disabled={page <= 1}
-                  onClick={() => set({ page: page - 1 })}
+            </aside>
+            <div>
+              {items.length === 0 && !isFetching ? (
+                <div className="card-tech flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
+                  <SearchX className="size-10 text-primary" strokeWidth={1.4} />
+                  <p className="font-display text-lg font-bold">محصولی با این مشخصات پیدا نشد</p>
+                  <p className="text-sm text-muted-foreground">
+                    فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="mt-2 rounded-none border-ink"
+                    onClick={() => navigate({ search: {} })}
+                  >
+                    نمایش همه محصولات
+                  </Button>
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "grid gap-5 transition-opacity sm:grid-cols-2 xl:grid-cols-3",
+                    isFetching && "opacity-60",
+                  )}
                 >
-                  قبلی
-                </Button>
-                {Array.from({ length: pages }, (_, i) => i + 1)
-                  .filter((p) => p === 1 || p === pages || Math.abs(p - page) <= 2)
-                  .map((p, idx, arr) => (
-                    <span key={p} className="flex items-center">
-                      {idx > 0 && arr[idx - 1] !== p - 1 && (
-                        <span className="px-1 text-muted-foreground">…</span>
-                      )}
-                      <Button
-                        variant={p === page ? "default" : "ghost"}
-                        size="sm"
-                        className="num min-w-9 rounded-none"
-                        onClick={() => set({ page: p })}
-                      >
-                        {toFa(p)}
-                      </Button>
-                    </span>
+                  {items.map((p, i) => (
+                    <ProductCard key={p.id} product={p} index={i} />
                   ))}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-none border-ink"
-                  disabled={page >= pages}
-                  onClick={() => set({ page: page + 1 })}
+                </div>
+              )}
+              {pages > 1 && (
+                <nav
+                  className="mt-10 flex flex-wrap items-center justify-center gap-1 border-t border-ink pt-6"
+                  aria-label="صفحه‌بندی"
                 >
-                  بعدی
-                </Button>
-              </nav>
-            )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-none border-ink"
+                    disabled={page <= 1}
+                    onClick={() => set({ page: page - 1 })}
+                  >
+                    قبلی
+                  </Button>
+                  {Array.from({ length: pages }, (_, i) => i + 1)
+                    .filter((p) => p === 1 || p === pages || Math.abs(p - page) <= 2)
+                    .map((p, idx, arr) => (
+                      <span key={p} className="flex items-center">
+                        {idx > 0 && arr[idx - 1] !== p - 1 && (
+                          <span className="px-1 text-muted-foreground">…</span>
+                        )}
+                        <Button
+                          variant={p === page ? "default" : "ghost"}
+                          size="sm"
+                          className="num min-w-9 rounded-none"
+                          onClick={() => set({ page: p })}
+                        >
+                          {toFa(p)}
+                        </Button>
+                      </span>
+                    ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-none border-ink"
+                    disabled={page >= pages}
+                    onClick={() => set({ page: page + 1 })}
+                  >
+                    بعدی
+                  </Button>
+                </nav>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </Hydrate>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import * as React from "react";
+import { Hydrate } from "@tanstack/react-start";
+import { idle } from "@tanstack/react-start/hydration";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, Tag, User } from "lucide-react";
 import {
@@ -157,7 +159,9 @@ export function CmsContentView({
           </figure>
         )}
 
-        <BlockRenderer blocks={payload.blocks} className="mt-6" />
+        <Hydrate when={idle()}>
+          <BlockRenderer blocks={payload.blocks} className="mt-6" />
+        </Hydrate>
 
         {isPost && (payload.tags?.length ?? 0) > 0 && (
           <footer className="mt-10 flex flex-wrap items-center gap-2 border-t border-ink pt-5">

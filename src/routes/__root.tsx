@@ -13,6 +13,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/lib/auth-context";
+import { Hydrate } from "@tanstack/react-start";
+import { idle } from "@tanstack/react-start/hydration";
 import { CartProvider } from "@/lib/cart-context";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -142,7 +144,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=optional",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/favicon.svg" },
@@ -174,11 +176,15 @@ function SiteChrome() {
   if (bare) return <Outlet />;
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader />
+      <Hydrate when={idle()}>
+        <SiteHeader />
+      </Hydrate>
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter />
+      <Hydrate when={idle()}>
+        <SiteFooter />
+      </Hydrate>
     </div>
   );
 }

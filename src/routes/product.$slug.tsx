@@ -26,6 +26,8 @@ import { useAuth } from "@/lib/auth-context";
 import { apiIsPurchased } from "@/lib/api";
 import { formatBytes, formatToman, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Hydrate } from "@tanstack/react-start";
+import { idle } from "@tanstack/react-start/hydration";
 
 const productQuery = (slug: string) =>
   queryOptions({
@@ -174,7 +176,16 @@ function ProductPage() {
         <div className="min-w-0 lg:col-span-7">
           <div className="relative aspect-[4/3] overflow-hidden border-2 border-ink bg-surface">
             {p.image_url ? (
-              <img src={p.image_url} alt={p.title} className="size-full object-cover" />
+              <img
+                src={p.image_url}
+                alt={p.title}
+                width={800}
+                height={600}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="size-full object-cover"
+              />
             ) : (
               <div className="grid-bg grid size-full place-items-center p-10 text-ink/80">
                 <EcuSchematic className="max-w-xl" />
@@ -331,45 +342,49 @@ function ProductPage() {
         </div>
       </div>
 
-      {p.description && (
-        <section className="mt-12 border-t-2 border-ink pt-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-3">
-              <div className="eyebrow text-ink">Notes / توضیحات محصول</div>
-              <h2 className="mt-2 font-display text-2xl font-bold">درباره این فایل</h2>
-            </div>
-            <p className="whitespace-pre-line text-[15px] leading-8 text-muted-foreground lg:col-span-9">
-              {p.description}
-            </p>
-          </div>
-        </section>
-      )}
-
-      {related.length > 0 && (
-        <section className="mt-14">
-          <div className="mb-6 flex items-end justify-between border-b border-ink pb-4">
-            <div>
-              <div className="eyebrow flex items-center gap-3">
-                <span className="h-px w-8 bg-primary" />
-                RELATED FILES
+      <Hydrate when={idle()}>
+        <>
+          {p.description && (
+            <section className="mt-12 border-t-2 border-ink pt-6">
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="lg:col-span-3">
+                  <div className="eyebrow text-ink">Notes / توضیحات محصول</div>
+                  <h2 className="mt-2 font-display text-2xl font-bold">درباره این فایل</h2>
+                </div>
+                <p className="whitespace-pre-line text-[15px] leading-8 text-muted-foreground lg:col-span-9">
+                  {p.description}
+                </p>
               </div>
-              <h2 className="mt-2 font-display text-2xl font-bold">فایل‌های مرتبط</h2>
-            </div>
-            <Link
-              to="/shop"
-              search={p.brand ? { brand: p.brand.slug } : {}}
-              className="font-mono text-[11px] tracking-wider text-muted-foreground hover:text-primary"
-            >
-              VIEW BRAND →
-            </Link>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {related.map((r, i) => (
-              <ProductCard key={r.id} product={r} index={i} />
-            ))}
-          </div>
-        </section>
-      )}
+            </section>
+          )}
+
+          {related.length > 0 && (
+            <section className="mt-14">
+              <div className="mb-6 flex items-end justify-between border-b border-ink pb-4">
+                <div>
+                  <div className="eyebrow flex items-center gap-3">
+                    <span className="h-px w-8 bg-primary" />
+                    RELATED FILES
+                  </div>
+                  <h2 className="mt-2 font-display text-2xl font-bold">فایل‌های مرتبط</h2>
+                </div>
+                <Link
+                  to="/shop"
+                  search={p.brand ? { brand: p.brand.slug } : {}}
+                  className="font-mono text-[11px] tracking-wider text-muted-foreground hover:text-primary"
+                >
+                  VIEW BRAND →
+                </Link>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {related.map((r, i) => (
+                  <ProductCard key={r.id} product={r} index={i} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      </Hydrate>
     </div>
   );
 }

@@ -3,6 +3,8 @@ import { CalendarDays, ChevronLeft, ChevronRight, Tag, User } from "lucide-react
 import { z } from "zod";
 import { cmsGetBlogMeta, cmsListPosts } from "@/lib/cms.functions";
 import { formatDate, toFa } from "@/lib/format";
+import { Hydrate } from "@tanstack/react-start";
+import { idle } from "@tanstack/react-start/hydration";
 
 const searchSchema = z.object({
   category: z.string().max(80).optional().catch(undefined),
@@ -125,158 +127,163 @@ function BlogIndexPage() {
         </div>
       </section>
 
-      <div className="container-x py-8 sm:py-10">
-        {(list.categories.length > 0 || list.tags.length > 0) && (
-          <div className="mb-8 flex flex-wrap items-center gap-2">
-            <Link
-              to="/blog"
-              search={{}}
-              className={`border px-3 py-1 text-xs transition ${
-                !search.category && !search.tag
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-ink/30 bg-card hover:border-primary hover:text-primary"
-              }`}
-            >
-              همه نوشته‌ها
-            </Link>
-            {list.categories.map((c) => (
+      <Hydrate when={idle()}>
+        <div className="container-x py-8 sm:py-10">
+          {(list.categories.length > 0 || list.tags.length > 0) && (
+            <div className="mb-8 flex flex-wrap items-center gap-2">
               <Link
-                key={c.id}
                 to="/blog"
-                search={{ category: c.slug }}
+                search={{}}
                 className={`border px-3 py-1 text-xs transition ${
-                  search.category === c.slug
+                  !search.category && !search.tag
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-ink/30 bg-card hover:border-primary hover:text-primary"
                 }`}
               >
-                {c.name}
+                همه نوشته‌ها
               </Link>
-            ))}
-            {search.tag && (
-              <span className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1 text-xs text-primary-foreground">
-                <Tag className="size-3" /> {search.tag}
+              {list.categories.map((c) => (
+                <Link
+                  key={c.id}
+                  to="/blog"
+                  search={{ category: c.slug }}
+                  className={`border px-3 py-1 text-xs transition ${
+                    search.category === c.slug
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-ink/30 bg-card hover:border-primary hover:text-primary"
+                  }`}
+                >
+                  {c.name}
+                </Link>
+              ))}
+              {search.tag && (
+                <span className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1 text-xs text-primary-foreground">
+                  <Tag className="size-3" /> {search.tag}
+                  <Link
+                    to="/blog"
+                    search={{ category: search.category }}
+                    className="ms-1"
+                    aria-label="حذف فیلتر برچسب"
+                  >
+                    ×
+                  </Link>
+                </span>
+              )}
+            </div>
+          )}
+
+          {posts.length === 0 ? (
+            <div className="card-tech flex flex-col items-center justify-center gap-2 px-6 py-20 text-center">
+              <p className="font-display text-lg font-bold">هنوز نوشته‌ای منتشر نشده است</p>
+              <p className="text-sm text-muted-foreground">
+                به‌زودی مقالات فنی درباره ریمپ، داموس و ایسیو در این بخش منتشر می‌شود.
+              </p>
+              <Link
+                to="/shop"
+                search={{}}
+                className="mt-3 text-sm font-medium text-primary hover:underline"
+              >
+                مشاهده فروشگاه
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {posts.map((p) => (
+                <article key={p.slug} className="card-tech flex flex-col overflow-hidden">
+                  <Link to="/blog/$slug" params={{ slug: p.slug }} className="block">
+                    {p.featured ? (
+                      <img
+                        src={p.featured.src}
+                        srcSet={p.featured.srcSet || undefined}
+                        sizes={p.featured.srcSet ? "(max-width: 640px) 100vw, 33vw" : undefined}
+                        alt={p.featured.alt}
+                        width={p.featured.width ?? undefined}
+                        height={p.featured.height ?? undefined}
+                        loading="lazy"
+                        decoding="async"
+                        className="block aspect-[16/9] h-auto w-full border-b border-ink/15 bg-surface object-cover"
+                      />
+                    ) : (
+                      <div className="grid aspect-[16/9] w-full place-items-center border-b border-ink/15 bg-surface font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
+                        RB / JOURNAL
+                      </div>
+                    )}
+                  </Link>
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                      {p.category && (
+                        <span className="font-medium text-primary">{p.category.name}</span>
+                      )}
+                      {p.publishedAt && (
+                        <span className="flex items-center gap-1 num">
+                          <CalendarDays className="size-3" />
+                          {formatDate(p.publishedAt, false)}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="mt-2 break-words font-display text-lg font-bold leading-snug [overflow-wrap:anywhere]">
+                      <Link
+                        to="/blog/$slug"
+                        params={{ slug: p.slug }}
+                        className="transition hover:text-primary"
+                      >
+                        {p.title}
+                      </Link>
+                    </h2>
+                    {p.excerpt && (
+                      <p className="mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground">
+                        {p.excerpt}
+                      </p>
+                    )}
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-ink/10 pt-3 text-xs">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <User className="size-3 text-primary" />
+                        {p.author}
+                      </span>
+                      <Link
+                        to="/blog/$slug"
+                        params={{ slug: p.slug }}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        ادامه مطلب
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {list.pages > 1 && (
+            <nav
+              className="mt-10 flex items-center justify-center gap-2"
+              aria-label="صفحه‌بندی مجله"
+            >
+              {list.page > 1 && (
                 <Link
                   to="/blog"
-                  search={{ category: search.category }}
-                  className="ms-1"
-                  aria-label="حذف فیلتر برچسب"
+                  search={{ ...search, page: list.page - 1 }}
+                  className="inline-flex items-center gap-1 border border-ink bg-card px-3 py-1.5 text-xs hover:border-primary"
                 >
-                  ×
+                  <ChevronRight className="size-3.5" /> قبلی
                 </Link>
+              )}
+              <span className="font-mono text-xs text-muted-foreground num">
+                {toFa(list.page)} / {toFa(list.pages)}
               </span>
-            )}
-          </div>
-        )}
-
-        {posts.length === 0 ? (
-          <div className="card-tech flex flex-col items-center justify-center gap-2 px-6 py-20 text-center">
-            <p className="font-display text-lg font-bold">هنوز نوشته‌ای منتشر نشده است</p>
-            <p className="text-sm text-muted-foreground">
-              به‌زودی مقالات فنی درباره ریمپ، داموس و ایسیو در این بخش منتشر می‌شود.
-            </p>
-            <Link
-              to="/shop"
-              search={{}}
-              className="mt-3 text-sm font-medium text-primary hover:underline"
-            >
-              مشاهده فروشگاه
-            </Link>
-          </div>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {posts.map((p) => (
-              <article key={p.slug} className="card-tech flex flex-col overflow-hidden">
-                <Link to="/blog/$slug" params={{ slug: p.slug }} className="block">
-                  {p.featured ? (
-                    <img
-                      src={p.featured.src}
-                      srcSet={p.featured.srcSet || undefined}
-                      sizes={p.featured.srcSet ? "(max-width: 640px) 100vw, 33vw" : undefined}
-                      alt={p.featured.alt}
-                      width={p.featured.width ?? undefined}
-                      height={p.featured.height ?? undefined}
-                      loading="lazy"
-                      decoding="async"
-                      className="block aspect-[16/9] h-auto w-full border-b border-ink/15 bg-surface object-cover"
-                    />
-                  ) : (
-                    <div className="grid aspect-[16/9] w-full place-items-center border-b border-ink/15 bg-surface font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
-                      RB / JOURNAL
-                    </div>
-                  )}
+              {list.page < list.pages && (
+                <Link
+                  to="/blog"
+                  search={{ ...search, page: list.page + 1 }}
+                  className="inline-flex items-center gap-1 border border-ink bg-card px-3 py-1.5 text-xs hover:border-primary"
+                >
+                  بعدی <ChevronLeft className="size-3.5" />
                 </Link>
-                <div className="flex flex-1 flex-col p-4">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    {p.category && (
-                      <span className="font-medium text-primary">{p.category.name}</span>
-                    )}
-                    {p.publishedAt && (
-                      <span className="flex items-center gap-1 num">
-                        <CalendarDays className="size-3" />
-                        {formatDate(p.publishedAt, false)}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="mt-2 break-words font-display text-lg font-bold leading-snug [overflow-wrap:anywhere]">
-                    <Link
-                      to="/blog/$slug"
-                      params={{ slug: p.slug }}
-                      className="transition hover:text-primary"
-                    >
-                      {p.title}
-                    </Link>
-                  </h2>
-                  {p.excerpt && (
-                    <p className="mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground">
-                      {p.excerpt}
-                    </p>
-                  )}
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-ink/10 pt-3 text-xs">
-                    <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <User className="size-3 text-primary" />
-                      {p.author}
-                    </span>
-                    <Link
-                      to="/blog/$slug"
-                      params={{ slug: p.slug }}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      ادامه مطلب
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-
-        {list.pages > 1 && (
-          <nav className="mt-10 flex items-center justify-center gap-2" aria-label="صفحه‌بندی مجله">
-            {list.page > 1 && (
-              <Link
-                to="/blog"
-                search={{ ...search, page: list.page - 1 }}
-                className="inline-flex items-center gap-1 border border-ink bg-card px-3 py-1.5 text-xs hover:border-primary"
-              >
-                <ChevronRight className="size-3.5" /> قبلی
-              </Link>
-            )}
-            <span className="font-mono text-xs text-muted-foreground num">
-              {toFa(list.page)} / {toFa(list.pages)}
-            </span>
-            {list.page < list.pages && (
-              <Link
-                to="/blog"
-                search={{ ...search, page: list.page + 1 }}
-                className="inline-flex items-center gap-1 border border-ink bg-card px-3 py-1.5 text-xs hover:border-primary"
-              >
-                بعدی <ChevronLeft className="size-3.5" />
-              </Link>
-            )}
-          </nav>
-        )}
-      </div>
+              )}
+            </nav>
+          )}
+        </div>
+      </Hydrate>
     </div>
   );
 }
