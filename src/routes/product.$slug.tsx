@@ -42,6 +42,7 @@ export const Route = createFileRoute("/product/$slug")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(productQuery(params.slug));
     if (!data) throw notFound();
+    await context.queryClient.ensureQueryData(metaQuery);
     return data;
   },
   head: ({ loaderData }) => {
@@ -112,7 +113,7 @@ function ProductPage() {
   const { data } = useSuspenseQuery(productQuery(slug));
   const { add, has, wishlist, toggleWishlist } = useCart();
   const { user } = useAuth();
-  const { data: meta } = useQuery(metaQuery);
+  const { data: meta } = useSuspenseQuery(metaQuery);
   const productId = data?.product.id;
   const purchasedQuery = useQuery({
     queryKey: ["purchased", productId, user?.id],
@@ -170,7 +171,7 @@ function ProductPage() {
 
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Visual sheet */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <div className="relative aspect-[4/3] overflow-hidden border-2 border-ink bg-surface">
             {p.image_url ? (
               <img src={p.image_url} alt={p.title} className="size-full object-cover" />
@@ -210,7 +211,7 @@ function ProductPage() {
         </div>
 
         {/* Detail column */}
-        <div className="flex flex-col lg:col-span-5">
+        <div className="flex min-w-0 flex-col lg:col-span-5">
           <div className="eyebrow flex flex-wrap items-center gap-2">
             {p.brand && (
               <Link
@@ -228,15 +229,18 @@ function ProductPage() {
               </>
             )}
           </div>
-          <h1 className="mt-3 font-display text-3xl font-bold leading-tight md:text-4xl">
+          <h1 className="mt-3 font-display text-3xl font-bold leading-tight break-words [overflow-wrap:anywhere] md:text-4xl">
             {p.title}
           </h1>
           {p.model && (
-            <div className="mt-4 inline-flex w-fit items-center gap-2 border border-ink bg-background px-3 py-1.5">
-              <span className="font-mono text-[10px] tracking-widest text-muted-foreground">
+            <div className="mt-4 inline-flex w-fit max-w-full items-center gap-2 border border-ink bg-background px-3 py-1.5">
+              <span className="shrink-0 font-mono text-[10px] tracking-widest text-muted-foreground">
                 MODEL
               </span>
-              <span className="font-mono text-sm font-semibold" dir="ltr">
+              <span
+                className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]"
+                dir="ltr"
+              >
                 {p.model}
               </span>
             </div>

@@ -86,7 +86,11 @@ function ShopPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
   const { data: meta } = useSuspenseQuery(metaQuery);
-  const { data, isFetching } = useQuery(productsQuery(search));
+  const [, loaderProducts] = Route.useLoaderData();
+  const productsResult = useQuery(productsQuery(search));
+  // Use the loader result on the first client render so hydration matches the SSR HTML.
+  const data = productsResult.data ?? loaderProducts;
+  const isFetching = productsResult.isFetching;
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageSize = data?.pageSize ?? 12;
