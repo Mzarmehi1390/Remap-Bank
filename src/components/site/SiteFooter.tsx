@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+
 import { Mail, Phone, Send } from "lucide-react";
 import { toFa } from "@/lib/format";
 import { useCmsNavigation, useSiteSettings } from "@/hooks/use-site-data";
@@ -7,9 +7,7 @@ import { useCmsNavigation, useSiteSettings } from "@/hooks/use-site-data";
 export function SiteFooter() {
   const { data } = useSiteSettings();
   const cmsNav = useCmsNavigation();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const footerMenu = mounted && cmsNav.data?.footer?.length ? cmsNav.data.footer : null;
+  const footerMenu = cmsNav.data?.footer?.length ? cmsNav.data.footer : null;
   const store = data?.store;
   const name = store?.name ?? "بانک ریمپ";
   return (

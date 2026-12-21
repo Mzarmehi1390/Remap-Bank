@@ -16,6 +16,9 @@ import { AuthProvider } from "@/lib/auth-context";
 import { CartProvider } from "@/lib/cart-context";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { getCatalogMeta, getSiteSettings } from "@/lib/catalog.functions";
+import { cmsGetNavigation } from "@/lib/cms.functions";
+import { queryOptions } from "@tanstack/react-query";
 
 function NotFoundComponent() {
   return (
@@ -64,7 +67,29 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
+const rootMetaQuery = queryOptions({
+  queryKey: ["catalog-meta"],
+  queryFn: () => getCatalogMeta().catch(() => ({ categories: [], brands: [], groups: [] })),
+  staleTime: 5 * 60_000,
+});
+const rootSettingsQuery = queryOptions({
+  queryKey: ["site-settings"],
+  queryFn: () => getSiteSettings().catch(() => ({ store: undefined }) as any), // eslint-disable-line @typescript-eslint/no-explicit-any
+  staleTime: 10 * 60_000,
+});
+const rootNavQuery = queryOptions({
+  queryKey: ["cms-navigation"],
+  queryFn: () => cmsGetNavigation().catch(() => ({ header: [], footer: [] }) as any), // eslint-disable-line @typescript-eslint/no-explicit-any
+  staleTime: 2 * 60_000,
+});
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(rootMetaQuery),
+      context.queryClient.ensureQueryData(rootSettingsQuery),
+      context.queryClient.ensureQueryData(rootNavQuery),
+    ]),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

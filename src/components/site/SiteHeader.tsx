@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Heart,
   LogOut,
@@ -69,11 +69,9 @@ export function SiteHeader() {
   }
 
   const cmsNav = useCmsNavigation();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const categories = mounted ? (meta.data?.categories ?? []) : [];
+  const categories = meta.data?.categories ?? [];
   // CMS header menu replaces the static links only when one is assigned; otherwise fallback stays.
-  const headerMenu = mounted && cmsNav.data?.header?.length ? cmsNav.data.header : null;
+  const headerMenu = cmsNav.data?.header?.length ? cmsNav.data.header : null;
 
   return (
     <header className="sticky top-0 z-40">
