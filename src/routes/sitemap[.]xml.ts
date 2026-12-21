@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-const STATIC_PATHS = ["/", "/shop", "/about", "/faq", "/contact", "/terms"];
+import { buildSitemapXml } from "@/lib/cms.server";
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
@@ -11,24 +10,18 @@ export const Route = createFileRoute("/sitemap.xml")({
         const host =
           request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
         const origin = `${proto}://${host}`;
-        let productPaths: string[] = [];
+        let xml: string;
         try {
-          const { dbQuery } = await import("@/lib/db");
-          const rows = await dbQuery<{ slug: string }>(
-            "SELECT slug FROM products WHERE status = 'published' ORDER BY created_at DESC LIMIT 1000",
-          );
-          productPaths = rows.map((r) => `/product/${encodeURIComponent(r.slug)}`);
+          // Generated from published products + published CMS pages and posts (noindex items excluded).
+          xml = await buildSitemapXml(origin);
         } catch (error) {
-          console.error("[sitemap] product lookup failed", error);
+          console.error("[sitemap] generation failed", error);
+          xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n`;
         }
-        const urls = [...STATIC_PATHS, ...productPaths]
-          .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
-          .join("\n");
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "public, max-age=300",
           },
         });
       },

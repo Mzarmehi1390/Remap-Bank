@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -18,18 +19,23 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiAdminUploadRouteImport } from './routes/api.admin-upload'
+import { Route as ApiCmsMediaRouteImport } from './routes/api.cms-media'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
 import { Route as AuthenticatedAccountWishlistRouteImport } from './routes/_authenticated/account.wishlist'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminCmsRouteImport } from './routes/_authenticated/admin.cms'
 import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin.coupons'
 import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin.messages'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
@@ -38,10 +44,23 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as ApiDownloadSplatRouteImport } from './routes/api.download.$'
 import { Route as ApiFilesSplatRouteImport } from './routes/api.files.$'
+import { Route as PreviewTypeIdRouteImport } from './routes/preview.$type.$id'
+import { Route as AuthenticatedAdminCmsIndexRouteImport } from './routes/_authenticated/admin.cms.index'
+import { Route as AuthenticatedAdminCmsMediaRouteImport } from './routes/_authenticated/admin.cms.media'
+import { Route as AuthenticatedAdminCmsMenusRouteImport } from './routes/_authenticated/admin.cms.menus'
+import { Route as AuthenticatedAdminCmsPagesRouteImport } from './routes/_authenticated/admin.cms.pages'
+import { Route as AuthenticatedAdminCmsPostsRouteImport } from './routes/_authenticated/admin.cms.posts'
+import { Route as AuthenticatedAdminCmsSeoRouteImport } from './routes/_authenticated/admin.cms.seo'
+import { Route as AuthenticatedAdminCmsSettingsRouteImport } from './routes/_authenticated/admin.cms.settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -83,6 +102,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
@@ -111,6 +135,21 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const ApiAdminUploadRoute = ApiAdminUploadRouteImport.update({
   id: '/api/admin-upload',
   path: '/api/admin-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCmsMediaRoute = ApiCmsMediaRouteImport.update({
+  id: '/api/cms-media',
+  path: '/api/cms-media',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentCallbackRoute = PaymentCallbackRouteImport.update({
@@ -144,6 +183,11 @@ const AuthenticatedAccountWishlistRoute =
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminCmsRoute = AuthenticatedAdminCmsRouteImport.update({
+  id: '/cms',
+  path: '/cms',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
 const AuthenticatedAdminCouponsRoute =
@@ -191,9 +235,57 @@ const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
   path: '/api/files/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreviewTypeIdRoute = PreviewTypeIdRouteImport.update({
+  id: '/preview/$type/$id',
+  path: '/preview/$type/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminCmsIndexRoute =
+  AuthenticatedAdminCmsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
+const AuthenticatedAdminCmsMediaRoute =
+  AuthenticatedAdminCmsMediaRouteImport.update({
+    id: '/media',
+    path: '/media',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
+const AuthenticatedAdminCmsMenusRoute =
+  AuthenticatedAdminCmsMenusRouteImport.update({
+    id: '/menus',
+    path: '/menus',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
+const AuthenticatedAdminCmsPagesRoute =
+  AuthenticatedAdminCmsPagesRouteImport.update({
+    id: '/pages',
+    path: '/pages',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
+const AuthenticatedAdminCmsPostsRoute =
+  AuthenticatedAdminCmsPostsRouteImport.update({
+    id: '/posts',
+    path: '/posts',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
+const AuthenticatedAdminCmsSeoRoute =
+  AuthenticatedAdminCmsSeoRouteImport.update({
+    id: '/seo',
+    path: '/seo',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
+const AuthenticatedAdminCmsSettingsRoute =
+  AuthenticatedAdminCmsSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAdminCmsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -201,16 +293,21 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRouteWithChildren
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/admin-upload': typeof ApiAdminUploadRoute
+  '/api/cms-media': typeof ApiCmsMediaRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/blog/': typeof BlogIndexRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
+  '/admin/cms': typeof AuthenticatedAdminCmsRouteWithChildren
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -219,11 +316,20 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/api/download/$': typeof ApiDownloadSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
+  '/preview/$type/$id': typeof PreviewTypeIdRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
+  '/admin/cms/menus': typeof AuthenticatedAdminCmsMenusRoute
+  '/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/admin/cms/posts': typeof AuthenticatedAdminCmsPostsRoute
+  '/admin/cms/seo': typeof AuthenticatedAdminCmsSeoRoute
+  '/admin/cms/settings': typeof AuthenticatedAdminCmsSettingsRoute
+  '/admin/cms/': typeof AuthenticatedAdminCmsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -231,12 +337,16 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/api/admin-upload': typeof ApiAdminUploadRoute
+  '/api/cms-media': typeof ApiCmsMediaRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/blog': typeof BlogIndexRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/account/wishlist': typeof AuthenticatedAccountWishlistRoute
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
@@ -247,13 +357,22 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/api/download/$': typeof ApiDownloadSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
+  '/preview/$type/$id': typeof PreviewTypeIdRoute
   '/account': typeof AuthenticatedAccountIndexRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
+  '/admin/cms/menus': typeof AuthenticatedAdminCmsMenusRoute
+  '/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/admin/cms/posts': typeof AuthenticatedAdminCmsPostsRoute
+  '/admin/cms/seo': typeof AuthenticatedAdminCmsSeoRoute
+  '/admin/cms/settings': typeof AuthenticatedAdminCmsSettingsRoute
+  '/admin/cms': typeof AuthenticatedAdminCmsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -261,16 +380,21 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/admin-upload': typeof ApiAdminUploadRoute
+  '/api/cms-media': typeof ApiCmsMediaRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/blog/': typeof BlogIndexRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/_authenticated/account/wishlist': typeof AuthenticatedAccountWishlistRoute
+  '/_authenticated/admin/cms': typeof AuthenticatedAdminCmsRouteWithChildren
   '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -279,13 +403,22 @@ export interface FileRoutesById {
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/api/download/$': typeof ApiDownloadSplatRoute
   '/api/files/$': typeof ApiFilesSplatRoute
+  '/preview/$type/$id': typeof PreviewTypeIdRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
+  '/_authenticated/admin/cms/menus': typeof AuthenticatedAdminCmsMenusRoute
+  '/_authenticated/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/_authenticated/admin/cms/posts': typeof AuthenticatedAdminCmsPostsRoute
+  '/_authenticated/admin/cms/seo': typeof AuthenticatedAdminCmsSeoRoute
+  '/_authenticated/admin/cms/settings': typeof AuthenticatedAdminCmsSettingsRoute
+  '/_authenticated/admin/cms/': typeof AuthenticatedAdminCmsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$'
     | '/about'
     | '/auth'
     | '/cart'
@@ -293,16 +426,21 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/reset-password'
+    | '/robots.txt'
     | '/shop'
     | '/sitemap.xml'
     | '/terms'
     | '/account'
     | '/admin'
     | '/api/admin-upload'
+    | '/api/cms-media'
+    | '/blog/$slug'
     | '/payment/callback'
     | '/product/$slug'
+    | '/blog/'
     | '/account/orders'
     | '/account/wishlist'
+    | '/admin/cms'
     | '/admin/coupons'
     | '/admin/messages'
     | '/admin/orders'
@@ -311,11 +449,20 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/download/$'
     | '/api/files/$'
+    | '/preview/$type/$id'
     | '/account/'
     | '/admin/'
+    | '/admin/cms/media'
+    | '/admin/cms/menus'
+    | '/admin/cms/pages'
+    | '/admin/cms/posts'
+    | '/admin/cms/seo'
+    | '/admin/cms/settings'
+    | '/admin/cms/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$'
     | '/about'
     | '/auth'
     | '/cart'
@@ -323,12 +470,16 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/reset-password'
+    | '/robots.txt'
     | '/shop'
     | '/sitemap.xml'
     | '/terms'
     | '/api/admin-upload'
+    | '/api/cms-media'
+    | '/blog/$slug'
     | '/payment/callback'
     | '/product/$slug'
+    | '/blog'
     | '/account/orders'
     | '/account/wishlist'
     | '/admin/coupons'
@@ -339,12 +490,21 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/api/download/$'
     | '/api/files/$'
+    | '/preview/$type/$id'
     | '/account'
     | '/admin'
+    | '/admin/cms/media'
+    | '/admin/cms/menus'
+    | '/admin/cms/pages'
+    | '/admin/cms/posts'
+    | '/admin/cms/seo'
+    | '/admin/cms/settings'
+    | '/admin/cms'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/$'
     | '/about'
     | '/auth'
     | '/cart'
@@ -352,16 +512,21 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/reset-password'
+    | '/robots.txt'
     | '/shop'
     | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/api/admin-upload'
+    | '/api/cms-media'
+    | '/blog/$slug'
     | '/payment/callback'
     | '/product/$slug'
+    | '/blog/'
     | '/_authenticated/account/orders'
     | '/_authenticated/account/wishlist'
+    | '/_authenticated/admin/cms'
     | '/_authenticated/admin/coupons'
     | '/_authenticated/admin/messages'
     | '/_authenticated/admin/orders'
@@ -370,13 +535,22 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/users'
     | '/api/download/$'
     | '/api/files/$'
+    | '/preview/$type/$id'
     | '/_authenticated/account/'
     | '/_authenticated/admin/'
+    | '/_authenticated/admin/cms/media'
+    | '/_authenticated/admin/cms/menus'
+    | '/_authenticated/admin/cms/pages'
+    | '/_authenticated/admin/cms/posts'
+    | '/_authenticated/admin/cms/seo'
+    | '/_authenticated/admin/cms/settings'
+    | '/_authenticated/admin/cms/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
@@ -384,14 +558,19 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FaqRoute: typeof FaqRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ApiAdminUploadRoute: typeof ApiAdminUploadRoute
+  ApiCmsMediaRoute: typeof ApiCmsMediaRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   ApiDownloadSplatRoute: typeof ApiDownloadSplatRoute
   ApiFilesSplatRoute: typeof ApiFilesSplatRoute
+  PreviewTypeIdRoute: typeof PreviewTypeIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -401,6 +580,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -459,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shop': {
       id: '/shop'
       path: '/shop'
@@ -501,6 +694,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cms-media': {
+      id: '/api/cms-media'
+      path: '/api/cms-media'
+      fullPath: '/api/cms-media'
+      preLoaderRoute: typeof ApiCmsMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/payment/callback': {
       id: '/payment/callback'
       path: '/payment/callback'
@@ -541,6 +755,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/cms': {
+      id: '/_authenticated/admin/cms'
+      path: '/cms'
+      fullPath: '/admin/cms'
+      preLoaderRoute: typeof AuthenticatedAdminCmsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/coupons': {
@@ -599,6 +820,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFilesSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview/$type/$id': {
+      id: '/preview/$type/$id'
+      path: '/preview/$type/$id'
+      fullPath: '/preview/$type/$id'
+      preLoaderRoute: typeof PreviewTypeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin/cms/': {
+      id: '/_authenticated/admin/cms/'
+      path: '/'
+      fullPath: '/admin/cms/'
+      preLoaderRoute: typeof AuthenticatedAdminCmsIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
+    '/_authenticated/admin/cms/media': {
+      id: '/_authenticated/admin/cms/media'
+      path: '/media'
+      fullPath: '/admin/cms/media'
+      preLoaderRoute: typeof AuthenticatedAdminCmsMediaRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
+    '/_authenticated/admin/cms/menus': {
+      id: '/_authenticated/admin/cms/menus'
+      path: '/menus'
+      fullPath: '/admin/cms/menus'
+      preLoaderRoute: typeof AuthenticatedAdminCmsMenusRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
+    '/_authenticated/admin/cms/pages': {
+      id: '/_authenticated/admin/cms/pages'
+      path: '/pages'
+      fullPath: '/admin/cms/pages'
+      preLoaderRoute: typeof AuthenticatedAdminCmsPagesRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
+    '/_authenticated/admin/cms/posts': {
+      id: '/_authenticated/admin/cms/posts'
+      path: '/posts'
+      fullPath: '/admin/cms/posts'
+      preLoaderRoute: typeof AuthenticatedAdminCmsPostsRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
+    '/_authenticated/admin/cms/seo': {
+      id: '/_authenticated/admin/cms/seo'
+      path: '/seo'
+      fullPath: '/admin/cms/seo'
+      preLoaderRoute: typeof AuthenticatedAdminCmsSeoRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
+    '/_authenticated/admin/cms/settings': {
+      id: '/_authenticated/admin/cms/settings'
+      path: '/settings'
+      fullPath: '/admin/cms/settings'
+      preLoaderRoute: typeof AuthenticatedAdminCmsSettingsRouteImport
+      parentRoute: typeof AuthenticatedAdminCmsRoute
+    }
   }
 }
 
@@ -617,7 +894,33 @@ const AuthenticatedAccountRouteChildren: AuthenticatedAccountRouteChildren = {
 const AuthenticatedAccountRouteWithChildren =
   AuthenticatedAccountRoute._addFileChildren(AuthenticatedAccountRouteChildren)
 
+interface AuthenticatedAdminCmsRouteChildren {
+  AuthenticatedAdminCmsMediaRoute: typeof AuthenticatedAdminCmsMediaRoute
+  AuthenticatedAdminCmsMenusRoute: typeof AuthenticatedAdminCmsMenusRoute
+  AuthenticatedAdminCmsPagesRoute: typeof AuthenticatedAdminCmsPagesRoute
+  AuthenticatedAdminCmsPostsRoute: typeof AuthenticatedAdminCmsPostsRoute
+  AuthenticatedAdminCmsSeoRoute: typeof AuthenticatedAdminCmsSeoRoute
+  AuthenticatedAdminCmsSettingsRoute: typeof AuthenticatedAdminCmsSettingsRoute
+  AuthenticatedAdminCmsIndexRoute: typeof AuthenticatedAdminCmsIndexRoute
+}
+
+const AuthenticatedAdminCmsRouteChildren: AuthenticatedAdminCmsRouteChildren = {
+  AuthenticatedAdminCmsMediaRoute: AuthenticatedAdminCmsMediaRoute,
+  AuthenticatedAdminCmsMenusRoute: AuthenticatedAdminCmsMenusRoute,
+  AuthenticatedAdminCmsPagesRoute: AuthenticatedAdminCmsPagesRoute,
+  AuthenticatedAdminCmsPostsRoute: AuthenticatedAdminCmsPostsRoute,
+  AuthenticatedAdminCmsSeoRoute: AuthenticatedAdminCmsSeoRoute,
+  AuthenticatedAdminCmsSettingsRoute: AuthenticatedAdminCmsSettingsRoute,
+  AuthenticatedAdminCmsIndexRoute: AuthenticatedAdminCmsIndexRoute,
+}
+
+const AuthenticatedAdminCmsRouteWithChildren =
+  AuthenticatedAdminCmsRoute._addFileChildren(
+    AuthenticatedAdminCmsRouteChildren,
+  )
+
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminCmsRoute: typeof AuthenticatedAdminCmsRouteWithChildren
   AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
   AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
@@ -628,6 +931,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminCmsRoute: AuthenticatedAdminCmsRouteWithChildren,
   AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
   AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
   AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,
@@ -656,6 +960,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
@@ -663,14 +968,19 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FaqRoute: FaqRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ApiAdminUploadRoute: ApiAdminUploadRoute,
+  ApiCmsMediaRoute: ApiCmsMediaRoute,
+  BlogSlugRoute: BlogSlugRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
   ProductSlugRoute: ProductSlugRoute,
+  BlogIndexRoute: BlogIndexRoute,
   ApiDownloadSplatRoute: ApiDownloadSplatRoute,
   ApiFilesSplatRoute: ApiFilesSplatRoute,
+  PreviewTypeIdRoute: PreviewTypeIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

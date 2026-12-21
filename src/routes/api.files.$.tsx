@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { readFile } from "@/lib/storage.server";
 
-const PUBLIC_PREFIX = "product-images/";
+// Public prefixes: product images and CMS media thumbnails/images.
+const PUBLIC_PREFIXES = ["product-images/", "media/"];
 
 const TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -18,8 +19,12 @@ export const Route = createFileRoute("/api/files/$")({
       GET: async ({ params }) => {
         const p = params as { _splat?: string; "*"?: string };
         const rel = p._splat ?? p["*"] ?? "";
-        // Only product images are public. Paid product files are served through /api/download.
-        if (!rel.startsWith(PUBLIC_PREFIX) || rel.includes("..") || rel.includes("\\")) {
+        // Only product images and CMS media are public. Paid product files are served through /api/download.
+        if (
+          !PUBLIC_PREFIXES.some((prefix) => rel.startsWith(prefix)) ||
+          rel.includes("..") ||
+          rel.includes("\\")
+        ) {
           return new Response("Not found", { status: 404 });
         }
         try {

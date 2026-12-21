@@ -1,10 +1,15 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Mail, Phone, Send } from "lucide-react";
 import { toFa } from "@/lib/format";
-import { useSiteSettings } from "@/hooks/use-site-data";
+import { useCmsNavigation, useSiteSettings } from "@/hooks/use-site-data";
 
 export function SiteFooter() {
   const { data } = useSiteSettings();
+  const cmsNav = useCmsNavigation();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const footerMenu = mounted && cmsNav.data?.footer?.length ? cmsNav.data.footer : null;
   const store = data?.store;
   const name = store?.name ?? "بانک ریمپ";
   return (
@@ -32,31 +37,55 @@ export function SiteFooter() {
         <div className="md:col-span-3">
           <h4 className="eyebrow text-paper/45">Index / دسترسی</h4>
           <ul className="mt-4 space-y-2.5 text-sm text-paper/75">
-            <li>
-              <Link to="/shop" search={{}} className="transition hover:text-primary">
-                فروشگاه
-              </Link>
-            </li>
-            <li>
-              <Link to="/about" className="transition hover:text-primary">
-                درباره ما
-              </Link>
-            </li>
-            <li>
-              <Link to="/faq" className="transition hover:text-primary">
-                سوالات متداول
-              </Link>
-            </li>
-            <li>
-              <Link to="/terms" className="transition hover:text-primary">
-                قوانین و شرایط
-              </Link>
-            </li>
-            <li>
-              <Link to="/contact" className="transition hover:text-primary">
-                ارتباط با ما
-              </Link>
-            </li>
+            {footerMenu ? (
+              footerMenu.map((item) => {
+                const external = /^https?:\/\//i.test(item.url);
+                return (
+                  <li key={`${item.label}-${item.url}`}>
+                    <a
+                      href={item.url}
+                      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="transition hover:text-primary"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })
+            ) : (
+              <>
+                <li>
+                  <Link to="/shop" search={{}} className="transition hover:text-primary">
+                    فروشگاه
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/blog" search={{}} className="transition hover:text-primary">
+                    مجله
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/about" className="transition hover:text-primary">
+                    درباره ما
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/faq" className="transition hover:text-primary">
+                    سوالات متداول
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/terms" className="transition hover:text-primary">
+                    قوانین و شرایط
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="transition hover:text-primary">
+                    ارتباط با ما
+                  </Link>
+                </li>
+              </>
+            )}
           </ul>
         </div>
         <div className="md:col-span-4">

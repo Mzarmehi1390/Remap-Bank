@@ -23,6 +23,7 @@ const nav = [
   { to: "/admin/coupons", label: "کدهای تخفیف", code: "05" },
   { to: "/admin/messages", label: "پیام‌ها", code: "06" },
   { to: "/admin/settings", label: "تنظیمات سایت", code: "07" },
+  { to: "/admin/cms", label: "مدیریت محتوا", code: "08" },
 ] as const;
 
 function AdminLayout() {

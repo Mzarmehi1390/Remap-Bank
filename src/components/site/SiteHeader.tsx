@@ -24,10 +24,11 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { toFa } from "@/lib/format";
-import { useCatalogMeta } from "@/hooks/use-site-data";
+import { useCatalogMeta, useCmsNavigation } from "@/hooks/use-site-data";
 import { toast } from "sonner";
 
 const staticLinks = [
+  { to: "/blog", label: "مجله" },
   { to: "/about", label: "درباره ما" },
   { to: "/faq", label: "سوالات متداول" },
   { to: "/contact", label: "ارتباط با ما" },
@@ -67,9 +68,12 @@ export function SiteHeader() {
     navigate({ to: "/" });
   }
 
+  const cmsNav = useCmsNavigation();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const categories = mounted ? (meta.data?.categories ?? []) : [];
+  // CMS header menu replaces the static links only when one is assigned; otherwise fallback stays.
+  const headerMenu = mounted && cmsNav.data?.header?.length ? cmsNav.data.header : null;
 
   return (
     <header className="sticky top-0 z-40">
@@ -144,16 +148,27 @@ export function SiteHeader() {
                   </Link>
                 ))}
                 <div className="h-4" />
-                {staticLinks.map((l) => (
-                  <Link
-                    key={l.to}
-                    to={l.to}
-                    onClick={() => setOpen(false)}
-                    className="border-b border-border py-2.5 text-muted-foreground"
-                  >
-                    {l.label}
-                  </Link>
-                ))}
+                {headerMenu
+                  ? headerMenu.map((item) => (
+                      <a
+                        key={`${item.label}-${item.url}`}
+                        href={item.url}
+                        onClick={() => setOpen(false)}
+                        className="border-b border-border py-2.5 text-muted-foreground"
+                      >
+                        {item.label}
+                      </a>
+                    ))
+                  : staticLinks.map((l) => (
+                      <Link
+                        key={l.to}
+                        to={l.to}
+                        onClick={() => setOpen(false)}
+                        className="border-b border-border py-2.5 text-muted-foreground"
+                      >
+                        {l.label}
+                      </Link>
+                    ))}
               </nav>
             </SheetContent>
           </Sheet>
@@ -190,16 +205,30 @@ export function SiteHeader() {
                 {c.name}
               </Link>
             ))}
-            {staticLinks.map((l) => (
-              <Link
-                key={l.to}
-                to={l.to}
-                className="whitespace-nowrap border-s border-border px-3 py-1.5 text-sm text-muted-foreground transition hover:text-ink"
-                activeProps={{ className: "text-ink font-semibold" }}
-              >
-                {l.label}
-              </Link>
-            ))}
+            {headerMenu
+              ? headerMenu.map((item) => {
+                  const external = /^https?:\/\//i.test(item.url);
+                  return (
+                    <a
+                      key={`${item.label}-${item.url}`}
+                      href={item.url}
+                      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="whitespace-nowrap border-s border-border px-3 py-1.5 text-sm text-muted-foreground transition hover:text-ink"
+                    >
+                      {item.label}
+                    </a>
+                  );
+                })
+              : staticLinks.map((l) => (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    className="whitespace-nowrap border-s border-border px-3 py-1.5 text-sm text-muted-foreground transition hover:text-ink"
+                    activeProps={{ className: "text-ink font-semibold" }}
+                  >
+                    {l.label}
+                  </Link>
+                ))}
           </nav>
 
           <form onSubmit={onSearch} className="ms-auto hidden w-full max-w-[220px] md:block">
