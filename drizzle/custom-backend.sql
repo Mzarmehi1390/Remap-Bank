@@ -28,7 +28,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_token ON public.sessions (token);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON public.sessions (user_id);
 
 -- ===== Roles =====
-CREATE TYPE public.app_role AS ENUM ('admin', 'user');
+CREATE TYPE public.app_role AS ENUM ('admin', 'user', 'author', 'editor');
 
 CREATE TABLE public.user_roles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

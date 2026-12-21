@@ -1442,6 +1442,7 @@ export async function deleteCategory(id: string) {
 
 // ===== Sitemap + robots =====
 export async function buildSitemapXml(origin: string): Promise<string> {
+  await promoteScheduled();
   const base = origin.replace(/\/+$/, "");
   const staticPaths = ["/", "/shop", "/blog", "/about", "/faq", "/contact", "/terms"];
   let productPaths: { path: string; lastmod?: string | undefined }[] = [];
