@@ -1513,8 +1513,7 @@ export async function getRobotsTxt(origin: string): Promise<string> {
     lines.push("Disallow: /");
   } else {
     lines.push("Allow: /");
-    for (const p of ["/admin", "/account", "/cart", "/checkout", "/preview"])
-      lines.push(`Disallow: ${p}`);
+    for (const p of ["/admin", "/account", "/cart", "/preview"]) lines.push(`Disallow: ${p}`);
     for (const raw of robots.disallow ?? []) {
       const p = String(raw ?? "").trim();
       if (p.startsWith("/") && !p.startsWith("//") && p.length <= 200) lines.push(`Disallow: ${p}`);

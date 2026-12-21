@@ -28,11 +28,11 @@ const emptyMeta: Awaited<ReturnType<typeof getCatalogMeta>> = {
 };
 const featuredQuery = queryOptions({
   queryKey: ["products", "featured"],
-  queryFn: () => listProducts({ data: { featured: true, limit: 8 } }).catch(() => emptyList),
+  queryFn: () => listProducts({ data: { featured: true, limit: 2 } }).catch(() => emptyList),
 });
 const newestQuery = queryOptions({
   queryKey: ["products", "newest"],
-  queryFn: () => listProducts({ data: { sort: "newest", limit: 8 } }).catch(() => emptyList),
+  queryFn: () => listProducts({ data: { sort: "newest", limit: 2 } }).catch(() => emptyList),
 });
 const metaQuery = queryOptions({
   queryKey: ["catalog-meta"],
@@ -161,10 +161,15 @@ function HomePage() {
           <div className="relative lg:col-span-6 xl:col-span-5">
             <div className="relative border-2 border-ink bg-ink">
               <img
-                src="/hero-ecu.png"
+                src="/hero-ecu-800w.webp"
+                srcSet="/hero-ecu-400w.webp 400w, /hero-ecu-800w.webp 800w, /hero-ecu-1248w.webp 1248w"
+                sizes="(max-width: 640px) 100vw, 50vw"
                 alt="برد الکترونیکی ایسیو خودرو"
                 width={1248}
                 height={832}
+                fetchPriority="high"
+                loading="eager"
+                decoding="async"
                 className="block aspect-[4/3] w-full object-cover"
               />
               {/* registration marks */}
@@ -330,7 +335,7 @@ function HomePage() {
       <section className="border-t-2 border-ink bg-primary text-primary-foreground">
         <div className="container-x flex flex-col items-start justify-between gap-6 py-10 md:flex-row md:items-center">
           <div>
-            <div className="font-mono text-[10px] tracking-[0.24em] opacity-80" dir="ltr">
+            <div className="font-mono text-[10px] tracking-[0.24em] opacity-90" dir="ltr">
               NEXT STEP / FIND YOUR ECU
             </div>
             <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">

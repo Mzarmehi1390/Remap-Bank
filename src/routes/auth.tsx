@@ -123,7 +123,7 @@ function AuthPage() {
         <aside className="ink-panel relative flex flex-col justify-between gap-8 overflow-hidden border-t-2 border-ink p-6 sm:p-10 lg:col-span-5 lg:border-t-0 lg:border-r-2">
           <div className="hazard absolute inset-x-0 top-0 h-2 opacity-25" aria-hidden="true" />
           <div className="pt-4">
-            <div className="font-mono text-[10px] tracking-[0.24em] text-primary" dir="ltr">
+            <div className="font-mono text-[10px] tracking-[0.24em] text-paper/60" dir="ltr">
               REMAP BANK / MEMBER ACCESS
             </div>
             <p className="mt-4 font-display text-2xl font-bold leading-snug">
@@ -144,7 +144,7 @@ function AuthPage() {
             ))}
           </ul>
           <div
-            className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-paper/45"
+            className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-paper/70"
             dir="ltr"
           >
             <Check className="size-3.5 text-primary" /> SECURE SESSION / TLS

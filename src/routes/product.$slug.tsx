@@ -384,12 +384,12 @@ function Spec({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-3 border-s border-border p-4 first:border-s-0 max-sm:[&:nth-child(3)]:border-s-0 max-sm:[&:nth-child(n+3)]:border-t max-sm:[&:nth-child(n+3)]:border-border">
+    <dl className="flex items-center gap-3 border-s border-border p-4 first:border-s-0 max-sm:[&:nth-child(3)]:border-s-0 max-sm:[&:nth-child(n+3)]:border-t max-sm:[&:nth-child(n+3)]:border-border">
       <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.6} />
       <div className="min-w-0">
         <dt className="eyebrow">{label}</dt>
         <dd className="mt-0.5 truncate text-sm font-semibold num">{value}</dd>
       </div>
-    </div>
+    </dl>
   );
 }

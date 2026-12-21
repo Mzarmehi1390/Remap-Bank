@@ -18,14 +18,14 @@ export function SiteFooter() {
           <div className="font-display text-4xl font-bold leading-none tracking-tight sm:text-5xl">
             {name}
           </div>
-          <div className="mt-2 font-mono text-[11px] tracking-[0.32em] text-primary" dir="ltr">
+          <div className="mt-2 font-mono text-[11px] tracking-[0.32em] text-paper/60" dir="ltr">
             REMAP BANK / ECU FILE ARCHIVE
           </div>
           <p className="mt-5 max-w-md text-sm leading-7 text-paper/65">
             {store?.tagline || "مرجع فایل‌های تخصصی ایسیو"} — فایل ریمپ، داموس و دامپ خام برای
             ایسیوهای رایج بازار ایران؛ تست‌شده، با دانلود فوری پس از پرداخت.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2 font-mono text-[10px] tracking-widest text-paper/50">
+          <div className="mt-6 flex flex-wrap gap-2 font-mono text-[10px] tracking-widest text-paper/70">
             <span className="border border-paper/20 px-2 py-1">RMP</span>
             <span className="border border-paper/20 px-2 py-1">DAMOS</span>
             <span className="border border-paper/20 px-2 py-1">DUMP</span>
@@ -33,7 +33,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="md:col-span-3">
-          <h4 className="eyebrow text-paper/45">Index / دسترسی</h4>
+          <span className="eyebrow text-paper/70">Index / دسترسی</span>
           <ul className="mt-4 space-y-2.5 text-sm text-paper/75">
             {footerMenu ? (
               footerMenu.map((item) => {
@@ -87,7 +87,7 @@ export function SiteFooter() {
           </ul>
         </div>
         <div className="md:col-span-4">
-          <h4 className="eyebrow text-paper/45">Contact / ارتباط</h4>
+          <span className="eyebrow text-paper/70">Contact / ارتباط</span>
           <ul className="mt-4 space-y-3 text-sm text-paper/75">
             {store?.phone && (
               <li className="flex items-center gap-2.5">
@@ -130,7 +130,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-paper/12">
-        <div className="container-x flex flex-col items-center justify-between gap-2 py-4 font-mono text-[10px] tracking-wider text-paper/45 sm:flex-row">
+        <div className="container-x flex flex-col items-center justify-between gap-2 py-4 font-mono text-[10px] tracking-wider text-paper/70 sm:flex-row">
           <span>
             © {toFa(new Date().getFullYear())} {name} — تمامی حقوق محفوظ است.
           </span>

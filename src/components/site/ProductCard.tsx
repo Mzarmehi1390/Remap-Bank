@@ -86,7 +86,7 @@ export function ProductCard({
           {product.title}
         </Link>
         <div className="mt-2 flex items-center gap-2 border-y border-dashed border-border py-2 font-mono text-[11px] text-muted-foreground">
-          <span className="text-muted-foreground/70">MODEL</span>
+          <span className="text-muted-foreground">MODEL</span>
           <span dir="ltr" className="truncate text-foreground">
             {product.model || "—"}
           </span>

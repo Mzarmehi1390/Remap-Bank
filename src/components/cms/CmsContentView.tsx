@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, Tag, User } from "lucide-react";
 import {
@@ -33,7 +34,7 @@ export function CmsBreadcrumbs({
         {items.map((it, i) => {
           const last = i === items.length - 1;
           return (
-            <span key={`${it.name}-${i}`} className="contents">
+            <React.Fragment key={`${it.name}-${i}`}>
               {i > 0 && <BreadcrumbSeparator />}
               <BreadcrumbItem>
                 {last ? (
@@ -48,7 +49,7 @@ export function CmsBreadcrumbs({
                   <span className="text-muted-foreground">{it.name}</span>
                 )}
               </BreadcrumbItem>
-            </span>
+            </React.Fragment>
           );
         })}
       </BreadcrumbList>
