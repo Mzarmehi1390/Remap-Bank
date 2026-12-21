@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin/cms/posts")({
 
 const statusFa: Record<string, string> = {
   draft: "پیش‌نویس",
+  pending_review: "در انتظار بررسی",
   published: "منتشرشده",
   scheduled: "زمان‌بندی‌شده",
 };

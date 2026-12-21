@@ -17,6 +17,7 @@ import {
   apiCmsRestore,
   apiCmsSaveContent,
   apiCmsSchedule,
+  apiCmsSubmitForReview,
   apiCmsUnpublish,
   apiCmsUsage,
   apiCmsValidate,
@@ -194,6 +195,20 @@ export function CmsEditor({
       toast.success(`${label} منتشر شد و نقشه سایت به‌روز شد`);
     } catch (e) {
       toast.error((e as Error).message || "انتشار ناموفق بود");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onSubmitReview() {
+    setBusy("review");
+    try {
+      const entityId = await doSave(id);
+      await apiCmsSubmitForReview(type, entityId);
+      invalidateLists();
+      toast.success(`${label} برای بررسی ارسال شد`);
+    } catch (e) {
+      toast.error((e as Error).message || "ارسال ناموفق بود");
     } finally {
       setBusy(null);
     }
@@ -638,6 +653,15 @@ export function CmsEditor({
               onClick={onSaveDraft}
             >
               <Save className="size-4" /> {busy === "save" ? "در حال ذخیره…" : "ذخیره پیش‌نویس"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full rounded-none border-ink/40"
+              disabled={busy !== null}
+              onClick={onSubmitReview}
+            >
+              {busy === "review" ? "در حال ارسال…" : "ارسال برای بررسی"}
             </Button>
             <Button
               type="button"

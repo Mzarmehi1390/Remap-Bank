@@ -37,6 +37,7 @@ import {
   saveDraft,
   saveMenu,
   scheduleEntity,
+  submitForReview,
   setCmsSetting,
   unpublishEntity,
   updateMedia,
@@ -50,8 +51,12 @@ import {
 import { dbOne } from "./db";
 import type { CmsDraftInput } from "./cms-validation";
 
-async function assertAdmin(context: { isAdmin: boolean }) {
-  if (!context.isAdmin) throw new Error("دسترسی غیرمجاز");
+async function assertCmsUser(context: { cmsRole?: string | null }) {
+  if (!context.cmsRole) throw new Error("دسترسی غیرمجاز");
+}
+function assertEditor(context: { cmsRole?: string | null }) {
+  if (context.cmsRole !== "editor" && context.cmsRole !== "admin")
+    throw new Error("دسترسی غیرمجاز");
 }
 
 const entityType = z.enum(["page", "post"]);
@@ -165,14 +170,14 @@ export const cmsGetBlogMeta = createServerFn({ method: "GET" }).handler(async ()
 export const cmsAdminOverview = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return getAdminOverview();
   });
 
 export const cmsListPages = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return listAdminPages();
   });
 
@@ -180,14 +185,14 @@ export const cmsGetPageAdmin = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return getAdminEntity("page", data.id);
   });
 
 export const cmsListPostsAdmin = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return listAdminPosts();
   });
 
@@ -195,7 +200,7 @@ export const cmsGetPostAdmin = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return getAdminEntity("post", data.id);
   });
 
@@ -203,8 +208,17 @@ export const cmsSaveContent = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ input: draftSchema }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     const input = cleanDraft(data.input);
+    if (context.cmsRole === "author" && input.id) {
+      const row = await (
+        await import("./db")
+      ).dbOne<{ created_by: string | null }>(
+        `SELECT created_by FROM ${input.type === "page" ? "cms_pages" : "cms_posts"} WHERE id = $1`,
+        [input.id],
+      );
+      if (row?.created_by && row.created_by !== context.userId) throw new Error("دسترسی غیرمجاز");
+    }
     return saveDraft(
       input.type,
       input,
@@ -217,15 +231,24 @@ export const cmsValidateDraft = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ input: draftSchema }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return validateDraft(cleanDraft(data.input));
+  });
+
+export const cmsSubmitForReview = createServerFn({ method: "POST" })
+  .middleware([requireCustomAuth])
+  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertCmsUser(context);
+    return submitForReview(data.type, data.id, context.userId, context.cmsRole ?? null);
   });
 
 export const cmsPublish = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
+    assertEditor(context);
     const r = await publishEntity(data.type, data.id, { actorId: context.userId });
     return { ok: r.ok, errors: r.errors, warnings: r.warnings };
   });
@@ -238,7 +261,8 @@ export const cmsSchedule = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
+    assertEditor(context);
     const r = await scheduleEntity(data.type, data.id, data.scheduledAt, context.userId);
     return { ok: r.ok, errors: r.errors, warnings: r.warnings };
   });
@@ -247,7 +271,8 @@ export const cmsUnpublish = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
+    assertEditor(context);
     return unpublishEntity(data.type, data.id);
   });
 
@@ -255,7 +280,8 @@ export const cmsDuplicate = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
+    assertEditor(context);
     return duplicateEntity(data.type, data.id, context.userId);
   });
 
@@ -263,7 +289,7 @@ export const cmsUsage = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return contentUsage(data.type, data.id);
   });
 
@@ -273,7 +299,8 @@ export const cmsDeleteContent = createServerFn({ method: "POST" })
     z.object({ type: entityType, id: z.string().uuid(), force: z.boolean().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
+    assertEditor(context);
     return deleteEntity(data.type, data.id, !!data.force);
   });
 
@@ -281,7 +308,7 @@ export const cmsListRevisions = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     return listRevisions(data.type, data.id);
   });
 
@@ -291,7 +318,8 @@ export const cmsRestoreRevision = createServerFn({ method: "POST" })
     z.object({ type: entityType, id: z.string().uuid(), revisionId: z.string().uuid() }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
+    assertEditor(context);
     return restoreRevision(data.type, data.id, data.revisionId);
   });
 
@@ -299,7 +327,7 @@ export const cmsGetPreview = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertCmsUser(context);
     const row = await getAdminEntity(data.type, data.id);
     const preview = await getAdminPreview(data.type, data.id);
     if (!preview || !row) return null;
@@ -322,14 +350,14 @@ export const cmsListMedia = createServerFn({ method: "GET" })
       .parse(d ?? {}),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return listMedia(data.q ?? "", data.kind ?? "all");
   });
 
 export const cmsGetMediaMeta = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return getMediaMap();
   });
 
@@ -346,7 +374,7 @@ export const cmsUpdateMedia = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     const m = await getMediaById(data.id);
     if (!m) throw new Error("فایل رسانه‌ای یافت نشد");
     return updateMedia(data.id, {
@@ -360,7 +388,7 @@ export const cmsMediaUsage = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return mediaUsage(data.id);
   });
 
@@ -370,7 +398,7 @@ export const cmsDeleteMedia = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), force: z.boolean().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return deleteMedia(data.id, !!data.force);
   });
 
@@ -378,7 +406,7 @@ export const cmsDeleteMedia = createServerFn({ method: "POST" })
 export const cmsListMenus = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return listMenus();
   });
 
@@ -395,7 +423,7 @@ export const cmsSaveMenu = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return saveMenu({
       id: data.id ?? null,
       name: data.name,
@@ -408,7 +436,7 @@ export const cmsDeleteMenu = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return deleteMenu(data.id);
   });
 
@@ -416,7 +444,7 @@ export const cmsDeleteMenu = createServerFn({ method: "POST" })
 export const cmsListCategories = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return listAdminCategories();
   });
 
@@ -424,7 +452,7 @@ export const cmsCreateCategory = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ name: z.string().max(60) }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return createCategory(data.name);
   });
 
@@ -432,7 +460,7 @@ export const cmsDeleteCategory = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return deleteCategory(data.id);
   });
 
@@ -440,7 +468,7 @@ export const cmsDeleteCategory = createServerFn({ method: "POST" })
 export const cmsGetSeoSettings = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     const [seo, blog, sitemap, media] = await Promise.all([
       getCmsSeoSettings(),
       getBlogSettings(),
@@ -494,7 +522,7 @@ export const cmsSaveSeoSettings = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     if (
       data.organization.logoUrl &&
       !/^https:\/\//i.test(data.organization.logoUrl) &&
@@ -522,14 +550,14 @@ export const cmsSaveSeoSettings = createServerFn({ method: "POST" })
 export const cmsRegenerateSitemap = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     return refreshSitemapCache();
   });
 
 export const cmsRunSchedulerNow = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertEditor(context);
     await promoteScheduled();
     return { ok: true };
   });

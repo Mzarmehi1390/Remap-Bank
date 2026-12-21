@@ -67,6 +67,20 @@ export async function isAdminUser(userId: string): Promise<boolean> {
   return roles.some((r) => r.role === "admin");
 }
 
+export async function getUserRoles(userId: string): Promise<string[]> {
+  const rows = await dbQuery<{ role: string }>("SELECT role FROM user_roles WHERE user_id = $1", [
+    userId,
+  ]);
+  return rows.map((r) => r.role);
+}
+
+export function cmsRoleFromRoles(roles: string[]): "admin" | "editor" | "author" | null {
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("editor")) return "editor";
+  if (roles.includes("author")) return "author";
+  return null;
+}
+
 export async function clientIp(): Promise<string | null> {
   const { getRequest } = await import("@tanstack/react-start/server");
   const h = getRequest().headers;

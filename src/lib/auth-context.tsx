@@ -17,6 +17,7 @@ type AuthState = {
   user: AuthUser | null;
   profile: Profile | null;
   isAdmin: boolean;
+  cmsRole: "admin" | "editor" | "author" | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [cmsRole, setCmsRole] = useState<"admin" | "editor" | "author" | null>(null);
   const [loading, setLoading] = useState(true);
 
   async function loadFor(u: AuthUser) {
@@ -46,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setProfile(null);
       setIsAdmin(false);
+      setCmsRole(null);
       return;
     }
     setProfile(p);
@@ -59,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!me) return;
         setUser({ id: me.id, email: me.email });
         setIsAdmin(me.isAdmin);
+        setCmsRole(me.cmsRole);
         await loadFor({ id: me.id, email: me.email });
       })
       .catch((e) => console.error(e))
@@ -81,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const u = { id: me.id, email: me.email };
       setUser(u);
       setIsAdmin(me.isAdmin);
+      setCmsRole(me.cmsRole);
       await loadFor(u);
     }
     qc.invalidateQueries();
@@ -93,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const u = { id: me.id, email: me.email };
       setUser(u);
       setIsAdmin(me.isAdmin);
+      setCmsRole(me.cmsRole);
       await loadFor(u);
     }
     qc.invalidateQueries();
@@ -104,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProfile(null);
     setIsAdmin(false);
+    setCmsRole(null);
     qc.clear();
   }
 
@@ -122,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     profile,
     isAdmin,
+    cmsRole,
     loading,
     refreshProfile,
     signIn,

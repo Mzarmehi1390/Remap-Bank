@@ -33,6 +33,14 @@ type Store = {
 };
 type About = { title: string; history: string[]; customers: string[] };
 type Payment = { zarinpal_sandbox?: boolean; currency?: string };
+type Smtp = {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  password: string;
+  from: string;
+};
 type Faq = AdminFaq;
 
 const emptyStore: Store = {
@@ -59,6 +67,15 @@ function AdminSettings() {
   const [historyText, setHistoryText] = useState("");
   const [customersText, setCustomersText] = useState("");
   const [payment, setPayment] = useState<Payment>({ zarinpal_sandbox: true });
+  const [smtp, setSmtp] = useState<Smtp>({
+    host: "",
+    port: 587,
+    secure: false,
+    user: "",
+    password: "",
+    from: "",
+  });
+  const [savingSmtp, setSavingSmtp] = useState(false);
   const [saving, setSaving] = useState<"store" | "about" | "payment" | null>(null);
   const [faqForm, setFaqForm] = useState({ question: "", answer: "" });
   const [editingFaq, setEditingFaq] = useState<{
@@ -82,6 +99,15 @@ function AdminSettings() {
     setHistoryText((ab.history ?? []).join("\n"));
     setCustomersText((ab.customers ?? []).join("\n"));
     setPayment((map["payment"] as Payment | undefined) ?? { zarinpal_sandbox: true });
+    const sm = (map["smtp"] as Partial<Smtp> | undefined) ?? {};
+    setSmtp({
+      host: sm.host ?? "",
+      port: sm.port ?? 587,
+      secure: sm.secure ?? false,
+      user: sm.user ?? "",
+      password: sm.password ?? "",
+      from: sm.from ?? "",
+    });
   }, [settings.data]);
 
   async function saveSetting(
@@ -125,6 +151,27 @@ function AdminSettings() {
   function savePayment(next: Payment) {
     setPayment(next);
     void saveSetting("payment", next, "payment");
+  }
+
+  async function saveSmtp(e: FormEvent) {
+    e.preventDefault();
+    setSavingSmtp(true);
+    try {
+      await apiAdminSaveSetting("smtp", {
+        host: smtp.host.trim(),
+        port: Number(smtp.port) || 587,
+        secure: smtp.secure,
+        user: smtp.user.trim(),
+        password: smtp.password,
+        from: smtp.from.trim(),
+      });
+    } catch (err) {
+      setSavingSmtp(false);
+      return void toast.error((err as Error).message || "ذخیره تنظیمات ایمیل ناموفق بود");
+    }
+    setSavingSmtp(false);
+    toast.success("تنظیمات ایمیل ذخیره شد");
+    qc.invalidateQueries({ queryKey: ["admin-settings"] });
   }
 
   async function addFaq(e: FormEvent) {
@@ -317,6 +364,69 @@ function AdminSettings() {
           </p>
         )}
       </div>
+
+      <form onSubmit={saveSmtp} className="card-tech grid gap-3 p-4 sm:grid-cols-2">
+        <h2 className="text-lg font-bold sm:col-span-2">ایمیل (SMTP) برای بازیابی رمز</h2>
+        <div>
+          <Label htmlFor="smtp-host">سرور SMTP</Label>
+          <Input
+            id="smtp-host"
+            dir="ltr"
+            value={smtp.host}
+            onChange={(e) => setSmtp({ ...smtp, host: e.target.value })}
+            placeholder="smtp.example.com"
+          />
+        </div>
+        <div>
+          <Label htmlFor="smtp-port">پورت</Label>
+          <Input
+            id="smtp-port"
+            dir="ltr"
+            type="number"
+            value={smtp.port}
+            onChange={(e) => setSmtp({ ...smtp, port: Number(e.target.value) })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="smtp-user">کاربر</Label>
+          <Input
+            id="smtp-user"
+            dir="ltr"
+            value={smtp.user}
+            onChange={(e) => setSmtp({ ...smtp, user: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="smtp-pass">رمز عبور</Label>
+          <Input
+            id="smtp-pass"
+            dir="ltr"
+            type="password"
+            value={smtp.password}
+            onChange={(e) => setSmtp({ ...smtp, password: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="smtp-from">آدرس فرستنده</Label>
+          <Input
+            id="smtp-from"
+            dir="ltr"
+            value={smtp.from}
+            onChange={(e) => setSmtp({ ...smtp, from: e.target.value })}
+            placeholder="no-reply@example.com"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch checked={smtp.secure} onCheckedChange={(v) => setSmtp({ ...smtp, secure: v })} />
+          <Label>SSL/TLS (secure)</Label>
+        </div>
+        <Button disabled={savingSmtp} className="rounded-none sm:col-span-2">
+          {savingSmtp ? "در حال ذخیره…" : "ذخیره تنظیمات ایمیل"}
+        </Button>
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          اگر تنظیمات ایمیل ذخیره نشده باشد، بازیابی رمز از طریق ایمیل غیرفعال است.
+        </p>
+      </form>
 
       <div className="card-tech space-y-4 p-4">
         <h2 className="text-lg font-bold">سوالات متداول</h2>

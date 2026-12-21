@@ -20,6 +20,7 @@ import {
   cmsListRevisions,
   cmsMediaUsage,
   cmsPublish,
+  cmsSubmitForReview,
   cmsRegenerateSitemap,
   cmsRestoreRevision,
   cmsSaveContent,
@@ -123,6 +124,9 @@ export async function apiCmsPublish(
   id: string,
 ): Promise<CmsValidationReport & { ok: boolean }> {
   return cmsPublish({ data: { type, id } });
+}
+export async function apiCmsSubmitForReview(type: "page" | "post", id: string) {
+  return cmsSubmitForReview({ data: { type, id } });
 }
 export async function apiCmsSchedule(type: "page" | "post", id: string, scheduledAt: string) {
   return cmsSchedule({ data: { type, id, scheduledAt } });

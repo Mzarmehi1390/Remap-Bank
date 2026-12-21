@@ -27,6 +27,7 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiAdminUploadRouteImport } from './routes/api.admin-upload'
 import { Route as ApiCmsMediaRouteImport } from './routes/api.cms-media'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
@@ -140,6 +141,11 @@ const ApiAdminUploadRoute = ApiAdminUploadRouteImport.update({
 const ApiCmsMediaRoute = ApiCmsMediaRouteImport.update({
   id: '/api/cms-media',
   path: '/api/cms-media',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -301,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/admin-upload': typeof ApiAdminUploadRoute
   '/api/cms-media': typeof ApiCmsMediaRoute
+  '/api/health': typeof ApiHealthRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -343,6 +350,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/api/admin-upload': typeof ApiAdminUploadRoute
   '/api/cms-media': typeof ApiCmsMediaRoute
+  '/api/health': typeof ApiHealthRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -388,6 +396,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/admin-upload': typeof ApiAdminUploadRoute
   '/api/cms-media': typeof ApiCmsMediaRoute
+  '/api/health': typeof ApiHealthRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -434,6 +443,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/admin-upload'
     | '/api/cms-media'
+    | '/api/health'
     | '/blog/$slug'
     | '/payment/callback'
     | '/product/$slug'
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/admin-upload'
     | '/api/cms-media'
+    | '/api/health'
     | '/blog/$slug'
     | '/payment/callback'
     | '/product/$slug'
@@ -520,6 +531,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/api/admin-upload'
     | '/api/cms-media'
+    | '/api/health'
     | '/blog/$slug'
     | '/payment/callback'
     | '/product/$slug'
@@ -564,6 +576,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiAdminUploadRoute: typeof ApiAdminUploadRoute
   ApiCmsMediaRoute: typeof ApiCmsMediaRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   BlogSlugRoute: typeof BlogSlugRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
   ProductSlugRoute: typeof ProductSlugRoute
@@ -699,6 +712,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cms-media'
       fullPath: '/api/cms-media'
       preLoaderRoute: typeof ApiCmsMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/': {
@@ -974,6 +994,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiAdminUploadRoute: ApiAdminUploadRoute,
   ApiCmsMediaRoute: ApiCmsMediaRoute,
+  ApiHealthRoute: ApiHealthRoute,
   BlogSlugRoute: BlogSlugRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
   ProductSlugRoute: ProductSlugRoute,

@@ -676,6 +676,33 @@ export async function saveDraft(
   if (fresh) await addRevision(type, id, await rowToSnapshot(type, fresh), note, actorId);
   return { id };
 }
+export async function submitForReview(
+  type: CmsEntityType,
+  id: string,
+  actorId: string | null,
+  actorRole: string | null,
+): Promise<{ ok: boolean }> {
+  const row = await dbOne<{ created_by: string | null; status: string }>(
+    `SELECT created_by, status FROM ${tableFor(type)} WHERE id = $1`,
+    [id],
+  );
+  if (!row) throw new Error("مورد یافت نشد");
+  if (actorRole === "author" && row.created_by && row.created_by !== actorId) {
+    throw new Error("دسترسی غیرمجاز");
+  }
+  await getDb().query(
+    `UPDATE ${tableFor(type)} SET status = 'pending_review', last_publish_error = NULL WHERE id = $1`,
+    [id],
+  );
+  await addRevision(
+    type,
+    id,
+    await rowToSnapshot(type, await getEntityRow(type, id)),
+    "ارسال برای بررسی",
+    actorId,
+  );
+  return { ok: true };
+}
 
 // ===== Publish pipeline =====
 async function recordPublishError(type: CmsEntityType, id: string, message: string) {

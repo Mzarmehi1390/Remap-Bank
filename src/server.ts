@@ -46,9 +46,17 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const start = Date.now();
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
+      const ms = Date.now() - start;
+      if (ms > 1000)
+        console.warn(`[slow] ${request.method} ${new URL(request.url).pathname} ${ms}ms`);
+      if (response.status >= 500)
+        console.error(
+          `[error] ${request.method} ${new URL(request.url).pathname} ${response.status} ${ms}ms`,
+        );
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

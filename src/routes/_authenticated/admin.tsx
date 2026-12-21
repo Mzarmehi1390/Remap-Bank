@@ -27,14 +27,14 @@ const nav = [
 ] as const;
 
 function AdminLayout() {
-  const { isAdmin, loading } = useAuth();
+  const { isAdmin, cmsRole, loading } = useAuth();
   if (loading)
     return (
       <div className="p-10">
         <Skeleton className="h-40 rounded-none" />
       </div>
     );
-  if (!isAdmin)
+  if (!isAdmin && !cmsRole)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <span className="eyebrow text-primary">ACCESS DENIED / 403</span>

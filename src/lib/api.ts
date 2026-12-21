@@ -70,9 +70,20 @@ export async function apiAuthMe(): Promise<{
   id: string;
   email: string | null;
   isAdmin: boolean;
+  cmsRole: "admin" | "editor" | "author" | null;
 } | null> {
   const r = await customMe();
-  return r.user ? { id: r.user.id, email: r.user.email, isAdmin: r.roles.includes("admin") } : null;
+  const roles = r.roles ?? [];
+  const cmsRole = roles.includes("admin")
+    ? "admin"
+    : roles.includes("editor")
+      ? "editor"
+      : roles.includes("author")
+        ? "author"
+        : null;
+  return r.user
+    ? { id: r.user.id, email: r.user.email, isAdmin: roles.includes("admin"), cmsRole }
+    : null;
 }
 
 export async function apiSignIn(email: string, password: string): Promise<void> {
@@ -307,7 +318,7 @@ export async function apiAdminGetSettings(): Promise<{
 }
 
 export async function apiAdminSaveSetting(
-  key: "store" | "about" | "payment",
+  key: "store" | "about" | "payment" | "smtp",
   value: unknown,
 ): Promise<void> {
   await adminSaveSetting({ data: { key, value } });

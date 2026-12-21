@@ -447,7 +447,7 @@ export const adminGetSettings = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const [s, f] = await Promise.all([
       dbQuery<{ key: string; value: any }>(
-        "SELECT key, value FROM site_settings WHERE key IN ('store','about','payment')",
+        "SELECT key, value FROM site_settings WHERE key IN ('store','about','payment','smtp')",
       ),
       dbQuery<any>(
         "SELECT id, question, answer, sort_order, is_published FROM faqs ORDER BY sort_order, id",
@@ -470,7 +470,7 @@ export const adminSaveSetting = createServerFn({ method: "POST" })
   .validator((d: unknown) =>
     z
       .object({
-        key: z.enum(["store", "about", "payment"]),
+        key: z.enum(["store", "about", "payment", "smtp"]),
         value: z.unknown(),
       })
       .parse(d),
