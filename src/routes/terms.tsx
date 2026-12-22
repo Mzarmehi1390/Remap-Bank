@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { toFa } from "@/lib/format";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { title: "قوانین و مقررات | بانک ریمپ" },
       {
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/terms")({
       { property: "og:title", content: "قوانین و مقررات | بانک ریمپ" },
       { property: "og:description", content: "شرایط خرید و دانلود فایل‌ها." },
     ],
+    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/terms` }],
   }),
   component: TermsPage,
 });

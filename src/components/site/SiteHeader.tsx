@@ -264,7 +264,12 @@ export function SiteHeader() {
             ) : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2 rounded-none border-ink/40">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 rounded-none border-ink/40"
+                    aria-label="حساب کاربری"
+                  >
                     <User className="size-4" />
                     <span className="hidden max-w-24 truncate sm:inline">
                       {profile?.full_name || user.email}

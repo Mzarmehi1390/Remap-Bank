@@ -129,6 +129,10 @@ export const cmsGetNavigation = createServerFn({ method: "GET" }).handler(async 
   getNavigation(),
 );
 
+export const cmsGetBaseUrl = createServerFn({ method: "GET" }).handler(async () => {
+  return getBaseUrl();
+});
+
 export const cmsGetSiteSeo = createServerFn({ method: "GET" }).handler(async () => {
   const { organization, robots } = await getCmsSeoSettings();
   const store = await dbOne<{ value: any }>("SELECT value FROM site_settings WHERE key = 'store'");

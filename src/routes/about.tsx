@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/catalog.functions";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { title: "درباره ما | بانک ریمپ" },
       {
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/about")({
       { property: "og:title", content: "درباره ما | بانک ریمپ" },
       { property: "og:description", content: "آشنایی با بانک ریمپ و سابقهٔ فعالیت ما." },
     ],
+    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/about` }],
   }),
   loader: () => getSiteSettings(),
   errorComponent: () => (

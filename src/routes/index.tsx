@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -42,7 +43,7 @@ const metaQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { title: "بانک ریمپ — فروشگاه فایل ریمپ، داموس و دامپ ایسیو" },
       {
@@ -56,6 +57,7 @@ export const Route = createFileRoute("/")({
         content: "فایل ریمپ، داموس و دامپ خام ایسیو با دانلود فوری پس از پرداخت.",
       },
     ],
+    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/` }],
   }),
   loader: ({ context }) =>
     Promise.all([
@@ -63,9 +65,9 @@ export const Route = createFileRoute("/")({
       context.queryClient.ensureQueryData(newestQuery),
       context.queryClient.ensureQueryData(metaQuery),
     ]),
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div role="alert" className="container-x py-20 text-center text-destructive">
-      {error.message}
+      بارگذاری این بخش ناموفق بود. دوباره تلاش کنید.
     </div>
   ),
   notFoundComponent: () => <div className="container-x py-20 text-center">چیزی پیدا نشد.</div>,

@@ -16,7 +16,6 @@ import { checkoutSchema } from "@/lib/validation";
 import { formatToman, toFa } from "@/lib/format";
 
 export const Route = createFileRoute("/checkout")({
-  ssr: false,
   head: () => ({
     meta: [
       { title: "تسویه‌حساب | بانک ریمپ" },
@@ -93,8 +92,53 @@ function CheckoutPage() {
 
   if (loading || !user || !cartReady) {
     return (
-      <div className="container-x py-16">
-        <Skeleton className="h-64 w-full rounded-none" />
+      <div className="container-x py-8">
+        <div className="mb-6 border-b-2 border-ink pb-4">
+          <div className="eyebrow flex items-center gap-3">
+            <span className="h-px w-8 bg-primary" /> CHECKOUT / STEP 02
+          </div>
+          <h1 className="mt-2 font-display text-3xl font-bold">تسویه‌حساب</h1>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+          <div className="card-tech p-5">
+            <div className="mb-5 flex items-center gap-3 border-b border-border pb-3">
+              <span className="font-mono text-xs font-semibold text-primary">01</span>
+              <h2 className="font-display text-lg font-bold">اطلاعات خریدار</h2>
+            </div>
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Skeleton className="h-3.5 w-24 rounded-none" />
+                  <Skeleton className="h-9 w-full rounded-none" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-3.5 w-24 rounded-none" />
+                  <Skeleton className="h-9 w-full rounded-none" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-24 rounded-none" />
+                <Skeleton className="h-9 w-full rounded-none" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-3.5 w-28 rounded-none" />
+                <Skeleton className="h-[90px] w-full rounded-none" />
+              </div>
+              <p className="flex items-start gap-2 border border-dashed border-ink/30 bg-background p-3 text-xs leading-6 text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+                محصولات کاملاً دیجیتال هستند؛ بلافاصله پس از پرداخت موفق، لینک دانلود در بخش
+                «سفارش‌ها و دانلودها» فعال می‌شود.
+              </p>
+            </div>
+          </div>
+          <aside className="ink-panel h-fit p-5 lg:sticky lg:top-28">
+            <div className="mb-4 flex items-center gap-3 border-b border-paper/15 pb-3">
+              <span className="font-mono text-xs font-semibold text-paper">02</span>
+              <h2 className="font-display text-lg font-bold">خلاصه سفارش</h2>
+            </div>
+            <Skeleton className="h-28 w-full rounded-none bg-paper/15" />
+          </aside>
+        </div>
       </div>
     );
   }
@@ -199,7 +243,7 @@ function CheckoutPage() {
 
         <aside className="ink-panel h-fit p-5 lg:sticky lg:top-28">
           <div className="mb-4 flex items-center gap-3 border-b border-paper/15 pb-3">
-            <span className="font-mono text-xs font-semibold text-primary">02</span>
+            <span className="font-mono text-xs font-semibold text-paper">02</span>
             <h2 className="font-display text-lg font-bold">خلاصه سفارش</h2>
           </div>
           {quoteQuery.isPending ? (

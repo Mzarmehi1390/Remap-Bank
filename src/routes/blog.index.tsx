@@ -80,9 +80,9 @@ export const Route = createFileRoute("/blog/")({
       ],
     };
   },
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div role="alert" className="container-x py-20 text-center text-destructive">
-      {error.message}
+      بارگذاری این بخش ناموفق بود. دوباره تلاش کنید.
     </div>
   ),
   notFoundComponent: () => <div className="container-x py-20 text-center">یافت نشد</div>,

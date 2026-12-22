@@ -19,7 +19,7 @@ import { CartProvider } from "@/lib/cart-context";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { getCatalogMeta, getSiteSettings } from "@/lib/catalog.functions";
-import { cmsGetNavigation } from "@/lib/cms.functions";
+import { cmsGetBaseUrl, cmsGetNavigation } from "@/lib/cms.functions";
 import { queryOptions } from "@tanstack/react-query";
 
 function NotFoundComponent() {
@@ -49,7 +49,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="eyebrow">Fault / خطا</p>
         <h1 className="mt-2 text-xl font-bold">مشکلی پیش آمد</h1>
         <p className="mt-2 text-sm leading-7 text-muted-foreground">
-          {error.message || "خطای غیرمنتظره. دوباره تلاش کنید."}
+          خطای غیرمنتظره. دوباره تلاش کنید.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button
@@ -91,6 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       context.queryClient.ensureQueryData(rootMetaQuery),
       context.queryClient.ensureQueryData(rootSettingsQuery),
       context.queryClient.ensureQueryData(rootNavQuery),
+      cmsGetBaseUrl(),
     ]),
   head: () => ({
     meta: [
@@ -179,7 +180,7 @@ function SiteChrome() {
       <Hydrate when={idle()}>
         <SiteHeader />
       </Hydrate>
-      <main className="flex-1">
+      <main className="min-h-screen flex-1">
         <Outlet />
       </main>
       <Hydrate when={idle()}>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/shop")({
       context.queryClient.ensureQueryData(metaQuery),
       context.queryClient.ensureQueryData(productsQuery(deps)),
     ]),
-  head: ({ match }) => {
+  head: ({ match, matches }) => {
     const s = match.search as ShopSearch;
     const title = s.q ? `جستجوی «${s.q}» — بانک ریمپ` : "فروشگاه فایل‌های ایسیو — بانک ریمپ";
     return {
@@ -66,11 +67,12 @@ export const Route = createFileRoute("/shop")({
         { property: "og:title", content: title },
         { property: "og:description", content: "همه فایل‌های تخصصی ایسیو در یک‌جا." },
       ],
+      links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/shop` }],
     };
   },
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div role="alert" className="container-x py-20 text-center text-destructive">
-      {error.message}
+      بارگذاری این بخش ناموفق بود. دوباره تلاش کنید.
     </div>
   ),
   notFoundComponent: () => <div className="container-x py-20 text-center">چیزی پیدا نشد.</div>,
@@ -350,7 +352,7 @@ function Filters({
   return (
     <div className="space-y-7">
       <div>
-        <h3 className="eyebrow mb-2 text-ink">01 / دسته‌بندی</h3>
+        <h2 className="eyebrow mb-2 text-ink">01 / دسته‌بندی</h2>
         <Item active={!search.category} onClick={() => set({ category: undefined })}>
           همه
         </Item>
@@ -365,7 +367,7 @@ function Filters({
         ))}
       </div>
       <div>
-        <h3 className="eyebrow mb-2 text-ink">02 / برند ایسیو</h3>
+        <h2 className="eyebrow mb-2 text-ink">02 / برند ایسیو</h2>
         <div className="flex flex-wrap gap-1.5">
           {meta.brands.map((b) => (
             <button
@@ -383,7 +385,7 @@ function Filters({
         </div>
       </div>
       <div>
-        <h3 className="eyebrow mb-2 text-ink">03 / خودرو یا خانواده ایسیو</h3>
+        <h2 className="eyebrow mb-2 text-ink">03 / خودرو یا خانواده ایسیو</h2>
         <Select
           value={search.group ?? "all"}
           onValueChange={(v) => set({ group: v === "all" ? undefined : v })}
@@ -402,7 +404,7 @@ function Filters({
         </Select>
       </div>
       <form onSubmit={applyPrice}>
-        <h3 className="eyebrow mb-2 text-ink">04 / بازه قیمت (تومان)</h3>
+        <h2 className="eyebrow mb-2 text-ink">04 / بازه قیمت (تومان)</h2>
         <div className="flex items-center gap-2">
           <Input
             type="number"

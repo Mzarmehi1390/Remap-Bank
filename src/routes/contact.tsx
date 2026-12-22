@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Mail, MapPin, Phone, Send } from "lucide-react";
@@ -10,13 +11,14 @@ import { getSiteSettings, submitContact } from "@/lib/catalog.functions";
 import { contactSchema } from "@/lib/validation";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { title: "تماس با ما | بانک ریمپ" },
       { name: "description", content: "ارسال پیام و راه‌های ارتباط با پشتیبانی بانک ریمپ." },
       { property: "og:title", content: "تماس با ما | بانک ریمپ" },
       { property: "og:description", content: "ارتباط با پشتیبانی بانک ریمپ." },
     ],
+    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/contact` }],
   }),
   loader: () => getSiteSettings(),
   errorComponent: () => <div className="container-x py-20 text-center">بارگذاری ناموفق بود.</div>,

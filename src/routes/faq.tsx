@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import {
   Accordion,
   AccordionContent,
@@ -8,7 +9,7 @@ import {
 import { getFaqs } from "@/lib/catalog.functions";
 
 export const Route = createFileRoute("/faq")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { title: "سوالات متداول | بانک ریمپ" },
       {
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/faq")({
       { property: "og:title", content: "سوالات متداول | بانک ریمپ" },
       { property: "og:description", content: "پاسخ پرسش‌های رایج خرید و دانلود." },
     ],
+    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/faq` }],
   }),
   loader: () => getFaqs(),
   errorComponent: () => (

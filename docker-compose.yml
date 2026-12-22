@@ -12,5 +12,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./drizzle/custom-backend.sql:/docker-entrypoint-initdb.d/01-custom-backend.sql:ro
+      - ./drizzle/migrations/0004_cms.sql:/docker-entrypoint-initdb.d/02-cms.sql:ro
+      - ./drizzle/migrations/0005_cms_roles_review.sql:/docker-entrypoint-initdb.d/03-cms-roles-review.sql:ro
+      - ./drizzle/migrations/0006_cms_app_roles.sql:/docker-entrypoint-initdb.d/04-cms-app-roles.sql:ro
 volumes:
   pgdata:

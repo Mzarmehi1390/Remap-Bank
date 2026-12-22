@@ -1,9 +1,9 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+// Build config wrapper: @lovable.dev/vite-tanstack-config.
+// It is kept because the build depends on the plugins it wires together
+// (TanStack Start, React, Tailwind CSS, tsconfig paths, Nitro, dedupe, error logger).
+// It is a public npm package (https://registry.npmjs.org/) and does not require
+// Lovable hosting, login, or any private registry.
+// Do not add those plugins manually here; duplicate plugins will break the app.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 const previewHost = process.env["PREVIEW_HOSTNAME"];

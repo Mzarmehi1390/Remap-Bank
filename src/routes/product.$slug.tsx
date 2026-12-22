@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Check,
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/product/$slug")({
     await context.queryClient.ensureQueryData(metaQuery);
     return data;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
     if (!loaderData)
       return {
         meta: [{ title: "محصول یافت نشد — بانک ریمپ" }, { name: "robots", content: "noindex" }],
@@ -87,12 +88,13 @@ export const Route = createFileRoute("/product/$slug")({
             ]
           : []),
       ],
+      links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/product/${p.slug}` }],
       scripts: [{ type: "application/ld+json", children: jsonLd }],
     };
   },
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div role="alert" className="container-x py-20 text-center text-destructive">
-      {error.message}
+      بارگذاری این بخش ناموفق بود. دوباره تلاش کنید.
     </div>
   ),
   notFoundComponent: () => (

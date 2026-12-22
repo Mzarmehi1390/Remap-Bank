@@ -16,6 +16,10 @@ dist-ssr
 .nitro
 *.local
 
+# Local env and runtime data
+.env
+storage/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
