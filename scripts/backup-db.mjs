@@ -4,7 +4,9 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 const DATABASE_URL = process.env.DATABASE_URL || "postgres://remap:remap@127.0.0.1:55432/remapbank";
-const BACKUP_DIR = process.env.BACKUP_DIR || "/tmp/remap-backups";
+// Write backups inside the project directory (gitignored) instead of /tmp, which
+// is wiped on reboot on most servers.
+const BACKUP_DIR = process.env.BACKUP_DIR || "./backups";
 const RETENTION_DAYS = Number(process.env.RETENTION_DAYS || 7);
 
 async function main() {
@@ -33,7 +35,8 @@ async function main() {
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
   const file = path.join(BACKUP_DIR, `remapbank_${ts}.json.gz`);
   const gz = zlib.gzipSync(JSON.stringify(dump));
-  fs.writeFileSync(file, gz);
+  // The dump contains password hashes and session tokens: keep it private.
+  fs.writeFileSync(file, gz, { mode: 0o600 });
 
   // retention
   const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;

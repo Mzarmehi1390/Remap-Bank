@@ -9,5 +9,4 @@ export {
   adminSetUserActive,
   adminGetStats,
   adminDeleteProductFile,
-  adminSignImage,
 } from "./orders.custom";

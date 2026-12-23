@@ -19,6 +19,9 @@ dist-ssr
 # Local env and runtime data
 .env
 storage/
+backups/
+.ci/
+.lighthouseci/
 
 # Wrangler / Cloudflare
 .wrangler/

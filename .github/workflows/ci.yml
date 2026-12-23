@@ -5,16 +5,148 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: remap
+          POSTGRES_PASSWORD: remap
+          POSTGRES_DB: remapbank
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U remap -d remapbank"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://remap:remap@127.0.0.1:5432/remapbank
+      STORAGE_DIR: ./storage
+      PUBLIC_URL: http://127.0.0.1:3000
+      E2E_BASE: http://127.0.0.1:3000
+      LH_BASE: http://127.0.0.1:3000
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
-      - run: bun install --frozen-lockfile
-      - run: bun run lint
-      - run: bun run typecheck
-      - run: bun run test
-      - run: bun run build
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Format
+        run: bun run format
+      - name: Prepare directories
+        run: mkdir -p .ci storage
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        run: bun run lint 2>&1 | tee .ci/lint.txt
+      - name: Typecheck
+        id: typecheck
+        continue-on-error: true
+        run: bun run typecheck 2>&1 | tee .ci/typecheck.txt
+      - name: Apply database schema
+        run: node scripts/apply-schema.mjs
+      - name: Unit and CMS database tests
+        id: tests
+        continue-on-error: true
+        run: bun run test 2>&1 | tee .ci/test.txt
+      - name: Build
+        id: build
+        run: NITRO_PRESET=node-server bun run build
+      - name: Start server
+        id: server
+        if: steps.build.outcome == 'success'
+        run: |
+          ENTRY=.output/server/index.mjs
+          if [ ! -f "$ENTRY" ]; then
+            ENTRY=$(find .output -maxdepth 4 -name "index.mjs" | head -n 1)
+          fi
+          if [ -z "$ENTRY" ] || [ ! -f "$ENTRY" ]; then
+            echo "No server entry found under .output"
+            find .output -maxdepth 3 | head -n 80 || true
+            exit 1
+          fi
+          echo "Starting $ENTRY"
+          PORT=3000 HOST=127.0.0.1 node "$ENTRY" > .ci/server.log 2>&1 &
+          echo $! > .ci/server.pid
+      - name: Wait for /api/health
+        id: health
+        if: steps.build.outcome == 'success'
+        run: |
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          echo "Server did not become healthy"
+          tail -n 50 .ci/server.log || true
+          exit 1
+      - name: E2E HTTP smoke test
+        id: smoke
+        if: steps.build.outcome == 'success' && steps.health.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/e2e-smoke.mjs 2>&1 | tee .ci/smoke.txt
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+        if: steps.build.outcome == 'success' && steps.health.outcome == 'success'
+        with:
+          chrome-version: stable
+      - name: Install Lighthouse
+        if: steps.build.outcome == 'success' && steps.health.outcome == 'success'
+        run: npm install -g lighthouse@12
+      - name: Lighthouse audit
+        id: lighthouse
+        if: steps.build.outcome == 'success' && steps.health.outcome == 'success'
+        continue-on-error: true
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node scripts/lighthouse-audit.mjs 2>&1 | tee .ci/lighthouse.txt
+      - name: Collect CI report
+        if: always()
+        env:
+          OUTCOME_LINT: ${{ steps.lint.outcome }}
+          OUTCOME_TYPECHECK: ${{ steps.typecheck.outcome }}
+          OUTCOME_TESTS: ${{ steps.tests.outcome }}
+          OUTCOME_BUILD: ${{ steps.build.outcome }}
+          OUTCOME_SMOKE: ${{ steps.smoke.outcome }}
+          OUTCOME_LIGHTHOUSE: ${{ steps.lighthouse.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: node scripts/ci-report.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Result gate
+        if: always()
+        env:
+          OUTCOME_LINT: ${{ steps.lint.outcome }}
+          OUTCOME_TYPECHECK: ${{ steps.typecheck.outcome }}
+          OUTCOME_TESTS: ${{ steps.tests.outcome }}
+          OUTCOME_BUILD: ${{ steps.build.outcome }}
+          OUTCOME_HEALTH: ${{ steps.health.outcome }}
+          OUTCOME_SMOKE: ${{ steps.smoke.outcome }}
+          OUTCOME_LIGHTHOUSE: ${{ steps.lighthouse.outcome }}
+        run: |
+          fail=0
+          for pair in \
+            "lint:$OUTCOME_LINT" \
+            "typecheck:$OUTCOME_TYPECHECK" \
+            "tests:$OUTCOME_TESTS" \
+            "build:$OUTCOME_BUILD" \
+            "health:$OUTCOME_HEALTH" \
+            "smoke:$OUTCOME_SMOKE" \
+            "lighthouse:$OUTCOME_LIGHTHOUSE"; do
+            name="${pair%%:*}"
+            outcome="${pair#*:}"
+            if [ -z "$outcome" ] || { [ "$outcome" != "success" ] && [ "$outcome" != "skipped" ]; }; then
+              echo "::error::$name finished with '$outcome'"
+              fail=1
+            fi
+          done
+          exit $fail

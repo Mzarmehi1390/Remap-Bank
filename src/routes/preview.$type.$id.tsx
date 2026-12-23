@@ -3,8 +3,9 @@ import { CmsContentView } from "@/components/cms/CmsContentView";
 import { buildCmsHead } from "@/lib/cms-seo";
 import { cmsGetPreview, cmsGetSiteSeo } from "@/lib/cms.functions";
 
-// Draft / scheduled / published preview. Admin-only (server fn checks the admin role).
-// Always noindex, never served from cms_live unless already live.
+// Draft / scheduled / published preview. CMS users only: authors can preview their
+// own drafts, editors and admins can preview every item. Always noindex, never
+// loaded from cms_live unless already live.
 export const Route = createFileRoute("/preview/$type/$id")({
   loader: async ({ params }) => {
     const type = params.type === "post" ? "post" : params.type === "page" ? "page" : null;

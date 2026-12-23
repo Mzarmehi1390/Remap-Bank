@@ -168,16 +168,28 @@ export const adminDeleteProduct = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    try {
-      await getDb().query("DELETE FROM products WHERE id = $1", [data.id]);
-      return { archived: false };
-    } catch (e: any) {
-      if (e?.code === "23503") {
-        await getDb().query("UPDATE products SET status = 'archived' WHERE id = $1", [data.id]);
-        return { archived: true };
-      }
-      throw e;
+    // order_items.product_id is ON DELETE SET NULL, so deleting a product that is
+    // part of an order would leave paid buyers without their download. Archive it
+    // instead so the files stay available; a product nobody bought is removed.
+    const used = await dbOne<{ exists: boolean }>(
+      "SELECT EXISTS (SELECT 1 FROM order_items WHERE product_id = $1) AS exists",
+      [data.id],
+    );
+    if (used?.exists) {
+      await getDb().query("UPDATE products SET status = 'archived' WHERE id = $1", [data.id]);
+      return { archived: true };
     }
+    const p = await dbOne<{ image_path: string | null; file_path: string | null }>(
+      "SELECT image_path, file_path FROM products WHERE id = $1",
+      [data.id],
+    );
+    await getDb().query("DELETE FROM products WHERE id = $1", [data.id]);
+    if (p) {
+      const { deleteFile } = await import("./storage.server");
+      if (p.image_path) await deleteFile(p.image_path);
+      if (p.file_path) await deleteFile(p.file_path);
+    }
+    return { archived: false };
   });
 
 // ===== Coupons =====

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { dbOne, dbQuery } from "./db";
@@ -8,6 +8,7 @@ import {
   clearThrottle,
   clientIp,
   createSession,
+  hashSessionToken,
   isThrottled,
   recordThrottle,
   sessionTokenFromRequestHeaders,
@@ -15,12 +16,17 @@ import {
   userFromRequest,
 } from "./custom-auth.server";
 import { requireCustomAuth } from "./custom-auth.middleware";
+import { mobileSchema } from "./validation";
 
 const LOGIN_MAX = 8;
 const LOGIN_WINDOW_MIN = 15;
 
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
+// Compared against when the email is unknown so a missing account takes the same
+// time as a wrong password (no user enumeration by timing).
+let dummyPasswordHash: string | null = null;
+function timingHash(): string {
+  dummyPasswordHash ??= bcrypt.hashSync("remap-bank-timing-dummy", 10);
+  return dummyPasswordHash;
 }
 
 export const customSignUp = createServerFn({ method: "POST" })
@@ -85,13 +91,15 @@ export const customSignIn = createServerFn({ method: "POST" })
       "SELECT id, password_hash, is_active FROM users WHERE email = $1",
       [email],
     );
-    const ok = row ? await bcrypt.compare(data.password, row.password_hash) : false;
+    const ok = await bcrypt.compare(data.password, row?.password_hash ?? timingHash());
     if (!row || !ok || !row.is_active) {
       await recordThrottle(keys, LOGIN_WINDOW_MIN);
       if (row && !row.is_active) throw new Error("حساب کاربری غیرفعال است");
       throw new Error("ایمیل یا رمز عبور اشتباه است");
     }
-    await clearThrottle([`login:${email}`]);
+    // A successful sign-in resets the email and IP failure counters so shared
+    // IPs are not locked out after other users' failed attempts.
+    await clearThrottle(keys);
     const token = await createSession(row.id);
     await setSessionCookie(token);
     return { ok: true, userId: row.id };
@@ -100,7 +108,11 @@ export const customSignIn = createServerFn({ method: "POST" })
 export const customSignOut = createServerFn({ method: "POST" }).handler(async () => {
   const { getRequest } = await import("@tanstack/react-start/server");
   const token = sessionTokenFromRequestHeaders(getRequest().headers.get("cookie") ?? "");
-  if (token) await dbQuery("DELETE FROM sessions WHERE token = $1", [token]);
+  if (token)
+    await dbQuery("DELETE FROM sessions WHERE token = $1 OR token = $2", [
+      hashSessionToken(token),
+      token,
+    ]);
   await clearSessionCookie();
   return { ok: true };
 });
@@ -144,7 +156,7 @@ export const customRequestPasswordReset = createServerFn({ method: "POST" })
     );
     await dbQuery(
       "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)",
-      [user.id, hashToken(token), expires.toISOString()],
+      [user.id, hashSessionToken(token), expires.toISOString()],
     );
     const { requestOrigin } = await import("./origin.server");
     const link = `${await requestOrigin()}/reset-password?token=${token}`;
@@ -175,7 +187,7 @@ export const customResetPassword = createServerFn({ method: "POST" })
       `SELECT t.id, t.user_id, u.is_active
        FROM password_reset_tokens t JOIN users u ON u.id = t.user_id
        WHERE t.token_hash = $1 AND t.used_at IS NULL AND t.expires_at > now()`,
-      [hashToken(data.token)],
+      [hashSessionToken(data.token)],
     );
     if (!row || !row.is_active) throw new Error("لینک بازیابی نامعتبر یا منقضی شده است");
     const hash = await bcrypt.hash(data.newPassword, 10);
@@ -209,7 +221,10 @@ export const customUpdateProfile = createServerFn({ method: "POST" })
     z
       .object({
         fullName: z.string().trim().min(2).max(100),
-        mobile: z.string().trim().max(20).nullable(),
+        mobile: z.preprocess(
+          (v) => (typeof v === "string" ? v.trim() : v),
+          z.union([z.literal(""), mobileSchema]).transform((v) => v || null).nullable(),
+        ),
       })
       .parse(d),
   )
@@ -248,9 +263,10 @@ export const customChangePassword = createServerFn({ method: "POST" })
     // keep the current session, drop other sessions
     const { getRequest } = await import("@tanstack/react-start/server");
     const token = sessionTokenFromRequestHeaders(getRequest().headers.get("cookie") ?? "");
-    await dbQuery("DELETE FROM sessions WHERE user_id = $1 AND token <> $2", [
+    const current = token ? [hashSessionToken(token), token] : [];
+    await dbQuery("DELETE FROM sessions WHERE user_id = $1 AND NOT (token = ANY($2::text[]))", [
       context.userId,
-      token ?? "",
+      current,
     ]);
     return { ok: true };
   });

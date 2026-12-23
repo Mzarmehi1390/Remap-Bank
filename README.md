@@ -28,7 +28,43 @@ sessions). It reads all settings from environment variables (see `.env.example`)
 6. Uploaded files are stored under `STORAGE_DIR` and served by the app itself.
 7. Login, signup and password reset requests are rate-limited in the database
    (`auth_throttle` table): 8 failed logins per 15 minutes, 5 signups per hour per IP,
-   3 reset emails per hour.
+   3 reset emails per hour, 5 contact-form messages per hour per IP/email/mobile.
+
+### Deployment notes
+
+- Serve the app behind a reverse proxy over HTTPS and set `PUBLIC_URL` to the public
+  address. Links sent to users (payment callback, password reset) and `sitemap.xml` /
+  `robots.txt` use `PUBLIC_URL` when it is set, so the request `Host`/
+  `X-Forwarded-For` headers cannot spoof them. Make sure the proxy sets
+  `X-Forwarded-Proto` so session cookies carry the `Secure` flag.
+- Session tokens are stored as SHA-256 hashes in `sessions`; sessions created by
+  older versions (raw tokens) keep working until they expire, then every session
+  is hashed. Sessions expire after 30 days and expired ones are pruned on login.
+- `docker-compose.yml` binds Postgres to `127.0.0.1:5432` with development
+  credentials (`remap`/`remap`). For production change the password and keep the
+  port bound to localhost; the app talks to the database over the Docker network.
+
+### Backups
+
+The database is plain PostgreSQL; uploaded images and paid product files live under
+`STORAGE_DIR` (default `./storage`), so a backup has two parts:
+
+```sh
+# 1. Database (all tables, compressed JSON, keeps 7 days in ./backups)
+BACKUP_DIR=./backups bun scripts/backup-db.mjs
+
+# 2. Uploaded files
+tar -czf ./backups/storage-$(date +%F).tar.gz -C . storage
+
+# Restore (database must be reachable; an empty database is filled, existing rows
+# are kept and sequences are resynchronised)
+bun scripts/restore-db.mjs backups/remapbank_<timestamp>.json.gz "$DATABASE_URL"
+```
+
+Backups contain password hashes, session hashes and SMTP settings: keep them
+private (the script writes files with mode `0600`) and store them off the server.
+Schedule the database backup with cron, e.g.
+`0 3 * * * cd /srv/remap && BACKUP_DIR=/srv/remap/backups bun scripts/backup-db.mjs`.
 
 ### Build configuration
 
@@ -41,13 +77,28 @@ No Lovable account, hosting, or private registry is required.
 
 ```sh
 bun install --frozen-lockfile
+bun run format
 bun run lint
 bun run typecheck
 bun run test
 bun run build
 ```
 
-The same checks run in GitHub Actions (`.github/workflows/ci.yml`).
+The same checks run in GitHub Actions (`.github/workflows/ci.yml`), together with
+everything needed to run the app itself:
+
+- a PostgreSQL service with the schema applied by `scripts/apply-schema.mjs`;
+- the unit tests plus the CMS role/review/scheduling tests, which run against
+  that database (they are skipped automatically by `bun test` when no database
+  is reachable);
+- a production build, then the server is started and `scripts/e2e-smoke.mjs`
+  checks every public route family, security headers, auth guards on the API
+  routes, file-serving traversal protection, 404s, `robots.txt` and `sitemap.xml`;
+- Lighthouse (mobile) on the main pages via `scripts/lighthouse-audit.mjs`, with
+  minimum scores for performance (0.6), accessibility (0.9), best practices (0.9)
+  and SEO (0.9); override them with `LH_MIN_*` environment variables;
+- the results are written to the job summary and posted as a commit comment
+  (`scripts/ci-report.mjs`).
 
 ## Development
 

@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: remap
       POSTGRES_DB: remapbank
     ports:
-      - "5432:5432"
+      # Bind to localhost only; the app reaches Postgres over the Docker network.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./drizzle/custom-backend.sql:/docker-entrypoint-initdb.d/01-custom-backend.sql:ro

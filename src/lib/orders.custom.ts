@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import type { PoolClient } from "pg";
 import { requireCustomAuth } from "./custom-auth.middleware";
 import { dbQuery, dbOne, getDb } from "./db";
 import { checkoutSchema } from "./validation";
-import { storageUrl } from "./storage.server";
 
 const cartItemsSchema = z
   .array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(10) }))
@@ -160,40 +159,50 @@ export const createOrder = createServerFn({ method: "POST" })
     const total = Math.max(0, subtotal - discount);
     if (total <= 0) throw new Error("مبلغ سفارش نامعتبر است");
 
-    await getDb().query(
-      "UPDATE orders SET status = 'cancelled', cancelled_at = now() WHERE user_id = $1 AND status = 'pending_payment' AND created_at < now() - interval '24 hours'",
-      [userId],
-    );
-
-    const order = await dbOne<{ id: string; order_number: number }>(
-      `INSERT INTO orders (user_id, subtotal, discount, total, coupon_id, coupon_code, customer_name, customer_mobile, customer_email, note)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, order_number`,
-      [
-        userId,
-        subtotal,
-        discount,
-        total,
-        coupon?.id ?? null,
-        coupon?.code ?? null,
-        data.customerName,
-        data.customerMobile,
-        data.customerEmail || profile?.email || null,
-        data.note || null,
-      ],
-    );
-    if (!order) throw new Error("ثبت سفارش ناموفق بود");
-    for (const it of items) {
-      await getDb().query(
-        "INSERT INTO order_items (order_id, product_id, title, unit_price, quantity, download_limit) VALUES ($1,$2,$3,$4,$5,$6)",
-        [order.id, it.product_id, it.title, it.unit_price, it.quantity, it.download_limit],
+    const client = await getDb().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "UPDATE orders SET status = 'cancelled', cancelled_at = now() WHERE user_id = $1 AND status = 'pending_payment' AND created_at < now() - interval '24 hours'",
+        [userId],
       );
+      const orderRes = await client.query<{ id: string; order_number: number }>(
+        `INSERT INTO orders (user_id, subtotal, discount, total, coupon_id, coupon_code, customer_name, customer_mobile, customer_email, note)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, order_number`,
+        [
+          userId,
+          subtotal,
+          discount,
+          total,
+          coupon?.id ?? null,
+          coupon?.code ?? null,
+          data.customerName,
+          data.customerMobile,
+          data.customerEmail || profile?.email || null,
+          data.note || null,
+        ],
+      );
+      const order = orderRes.rows[0];
+      if (!order) throw new Error("ثبت سفارش ناموفق بود");
+      for (const it of items) {
+        await client.query(
+          "INSERT INTO order_items (order_id, product_id, title, unit_price, quantity, download_limit) VALUES ($1,$2,$3,$4,$5,$6)",
+          [order.id, it.product_id, it.title, it.unit_price, it.quantity, it.download_limit],
+        );
+      }
+      await client.query(
+        "UPDATE profiles SET mobile = $1, full_name = $2 WHERE id = $3 AND mobile IS NULL",
+        [data.customerMobile, data.customerName, userId],
+      );
+      await client.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+      await client.query("COMMIT");
+      return { orderId: order.id, orderNumber: order.order_number, total };
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      client.release();
     }
-    await getDb().query(
-      "UPDATE profiles SET mobile = $1, full_name = $2 WHERE id = $3 AND mobile IS NULL",
-      [data.customerMobile, data.customerName, userId],
-    );
-    await getDb().query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
-    return { orderId: order.id, orderNumber: order.order_number, total };
   });
 
 export const startPayment = createServerFn({ method: "POST" })
@@ -238,6 +247,10 @@ export const startPayment = createServerFn({ method: "POST" })
     }
   });
 
+// The gateway is the only authority on the result of a payment. The payment row
+// is locked for the whole verification so two concurrent callbacks (double click,
+// refresh, attacker replay) cannot double count stock or coupon usage, and the
+// client-provided callback status can no longer mark a paid order as failed.
 export const verifyPayment = createServerFn({ method: "POST" })
   .validator((d: unknown) =>
     z
@@ -246,105 +259,134 @@ export const verifyPayment = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { zarinpalVerify, GatewayError } = await import("./zarinpal.server");
-    const payment = await dbOne<any>(
-      `SELECT p.*, o.id AS order_id2, o.order_number, o.id AS oid
-       FROM payments p JOIN orders o ON o.id = p.order_id
-       WHERE p.authority = $1`,
-      [data.authority],
-    );
-    if (!payment) {
-      return {
-        ok: false as const,
-        error: "تراکنش یافت نشد",
-        orderNumber: null as number | null,
-        orderId: null as string | null,
-        refId: null as string | null,
-      };
-    }
-    const orderId = payment.order_id;
-    const orderNumber = payment.order_number;
-    const base = { orderNumber, orderId };
-    if (payment.status === "verified")
-      return { ok: true as const, ...base, refId: payment.ref_id, error: null };
-    if (payment.status === "failed")
-      return {
-        ok: false as const,
-        ...base,
-        refId: null,
-        error: "این تراکنش قبلاً ناموفق ثبت شده است",
-      };
-
-    if (data.status && data.status !== "OK") {
-      await getDb().query("UPDATE payments SET status = 'failed', raw = $1 WHERE id = $2", [
-        JSON.stringify({ cancelled_by_user: true }),
-        payment.id,
-      ]);
-      return { ok: false as const, ...base, refId: null, error: "پرداخت توسط شما لغو شد" };
-    }
-    const sandbox = payment.gateway === "zarinpal-sandbox";
-    let v: any;
+    const client = await getDb().connect();
+    let base: { orderNumber: number; orderId: string } | null = null;
     try {
-      v = await zarinpalVerify({
-        sandbox,
-        amount: Number(payment.amount),
-        authority: data.authority,
-      });
-    } catch (e: any) {
-      const msg = e instanceof GatewayError ? e.message : "تأیید پرداخت ناموفق بود";
-      return { ok: false as const, ...base, refId: null, error: msg, retryable: true };
+      await client.query("BEGIN");
+      const payRes = await client.query<any>(
+        `SELECT p.id, p.order_id, p.amount, p.status, p.gateway, p.ref_id, o.order_number
+         FROM payments p JOIN orders o ON o.id = p.order_id
+         WHERE p.authority = $1 FOR UPDATE OF p`,
+        [data.authority],
+      );
+      const payment = payRes.rows[0];
+      if (!payment) {
+        await client.query("ROLLBACK");
+        return {
+          ok: false as const,
+          error: "تراکنش یافت نشد",
+          orderNumber: null as number | null,
+          orderId: null as string | null,
+          refId: null as string | null,
+        };
+      }
+      base = { orderNumber: Number(payment.order_number), orderId: String(payment.order_id) };
+      if (payment.status === "verified") {
+        // Already paid: finish any pending work (idempotent) and report success.
+        await finalizePaidOrder(client, base.orderId);
+        await client.query("COMMIT");
+        return {
+          ok: true as const,
+          ...base,
+          refId: (payment.ref_id as string | null) ?? null,
+          error: null,
+        };
+      }
+
+      let v: Awaited<ReturnType<typeof zarinpalVerify>> | null = null;
+      try {
+        v = await zarinpalVerify({
+          sandbox: payment.gateway === "zarinpal-sandbox",
+          amount: Number(payment.amount),
+          authority: data.authority,
+        });
+      } catch (e: any) {
+        await client.query("ROLLBACK");
+        const msg = e instanceof GatewayError ? e.message : "تأیید پرداخت ناموفق بود";
+        return { ok: false as const, ...base, refId: null, error: msg, retryable: true };
+      }
+      if (!v) {
+        await client.query("ROLLBACK");
+        return {
+          ok: false as const,
+          ...base,
+          refId: null,
+          error: "تأیید پرداخت ناموفق بود",
+          retryable: true,
+        };
+      }
+      if (!v.ok) {
+        await client.query(
+          "UPDATE payments SET status = 'failed', raw = $1 WHERE id = $2 AND status <> 'verified'",
+          [JSON.stringify(v.raw), payment.id],
+        );
+        await client.query("COMMIT");
+        return {
+          ok: false as const,
+          ...base,
+          refId: null,
+          error: `پرداخت تأیید نشد (کد ${v.code})`,
+        };
+      }
+      await client.query(
+        "UPDATE payments SET status = 'verified', ref_id = $1, card_pan = $2, raw = $3, verified_at = now() WHERE id = $4",
+        [v.refId, v.cardPan, JSON.stringify(v.raw), payment.id],
+      );
+      await finalizePaidOrder(client, base.orderId);
+      await client.query("COMMIT");
+      return { ok: true as const, ...base, refId: v.refId, error: null };
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("[payment] verify failed", e);
+      return {
+        ok: false as const,
+        error: "تأیید پرداخت ناموفق بود",
+        ...(base ?? { orderNumber: null, orderId: null }),
+        refId: null as string | null,
+        retryable: true,
+      };
+    } finally {
+      client.release();
     }
-    if (!v.ok) {
-      await getDb().query("UPDATE payments SET status = 'failed', raw = $1 WHERE id = $2", [
-        JSON.stringify(v.raw),
-        payment.id,
-      ]);
-      return { ok: false as const, ...base, refId: null, error: `پرداخت تأیید نشد (کد ${v.code})` };
-    }
-    await finalizePaidOrder(orderId, payment.id, {
-      refId: v.refId,
-      cardPan: v.cardPan,
-      raw: v.raw,
-    });
-    return { ok: true as const, ...base, refId: v.refId, error: null };
   });
 
-async function finalizePaidOrder(
-  orderId: string,
-  paymentId: string | null,
-  info: { refId: string | null; cardPan: string | null; raw: unknown },
-) {
+// Runs inside the caller's transaction with the order row already locked. Safe
+// to call twice: the `status = 'paid'` guard makes it a no-op after the first time.
+async function finalizePaidOrder(client: PoolClient, orderId: string): Promise<boolean> {
+  const orderRes = await client.query<{ id: string; status: string; coupon_id: string | null }>(
+    "SELECT id, status, coupon_id FROM orders WHERE id = $1 FOR UPDATE",
+    [orderId],
+  );
+  const order = orderRes.rows[0];
+  if (!order || order.status === "paid") return false;
   const now = new Date();
-  if (paymentId) {
-    await getDb().query(
-      "UPDATE payments SET status = 'verified', ref_id = $1, card_pan = $2, raw = $3, verified_at = $4 WHERE id = $5",
-      [info.refId, info.cardPan, JSON.stringify(info.raw), now.toISOString(), paymentId],
-    );
-  }
-  const order = await dbOne<any>("SELECT id, status, coupon_id FROM orders WHERE id = $1", [
-    orderId,
-  ]);
-  if (!order || order.status === "paid") return;
-  await getDb().query("UPDATE orders SET status = 'paid', paid_at = $1 WHERE id = $2", [
+  await client.query("UPDATE orders SET status = 'paid', paid_at = $1 WHERE id = $2", [
     now.toISOString(),
     orderId,
   ]);
-  const items = await dbQuery<any>(
-    "SELECT id, product_id, quantity FROM order_items WHERE order_id = $1",
+  const itemsRes = await client.query<{ id: string; product_id: string | null; quantity: number }>(
+    "SELECT id, product_id, quantity FROM order_items WHERE order_id = $1 FOR UPDATE",
     [orderId],
   );
-  for (const it of items) {
+  for (const it of itemsRes.rows) {
     if (!it.product_id) continue;
-    const p = await dbOne<any>(
-      "SELECT download_days, download_limit, stock, sold_count FROM products WHERE id = $1",
+    const productRes = await client.query<{
+      download_days: number;
+      download_limit: number;
+      stock: number | null;
+      sold_count: number;
+    }>(
+      "SELECT download_days, download_limit, stock, sold_count FROM products WHERE id = $1 FOR UPDATE",
       [it.product_id],
     );
+    const p = productRes.rows[0];
     const days = p?.download_days ?? 30;
-    await getDb().query(
+    await client.query(
       "UPDATE order_items SET download_expires_at = $1, download_limit = $2 WHERE id = $3",
       [new Date(now.getTime() + days * 86400_000).toISOString(), p?.download_limit ?? 5, it.id],
     );
     if (p) {
-      await getDb().query("UPDATE products SET sold_count = $1, stock = $2 WHERE id = $3", [
+      await client.query("UPDATE products SET sold_count = $1, stock = $2 WHERE id = $3", [
         p.sold_count + it.quantity,
         p.stock == null ? null : Math.max(0, p.stock - it.quantity),
         it.product_id,
@@ -352,13 +394,11 @@ async function finalizePaidOrder(
     }
   }
   if (order.coupon_id) {
-    const c = await dbOne<any>("SELECT used_count FROM coupons WHERE id = $1", [order.coupon_id]);
-    if (c)
-      await getDb().query("UPDATE coupons SET used_count = $1 WHERE id = $2", [
-        c.used_count + 1,
-        order.coupon_id,
-      ]);
+    await client.query("UPDATE coupons SET used_count = used_count + 1 WHERE id = $1", [
+      order.coupon_id,
+    ]);
   }
+  return true;
 }
 
 export const getDownloadUrl = createServerFn({ method: "POST" })
@@ -408,56 +448,69 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const order = await dbOne<any>("SELECT id, status FROM orders WHERE id = $1", [data.orderId]);
-    if (!order) throw new Error("سفارش یافت نشد");
-    if (data.action === "cancel") {
-      if (order.status === "paid") throw new Error("سفارش پرداخت‌شده قابل لغو نیست");
-      await getDb().query(
-        "UPDATE orders SET status = 'cancelled', cancelled_at = now(), admin_note = $1 WHERE id = $2",
-        [data.note ?? null, order.id],
+    const client = await getDb().connect();
+    try {
+      await client.query("BEGIN");
+      const orderRes = await client.query<{ id: string; status: string; total: string }>(
+        "SELECT id, status, total FROM orders WHERE id = $1 FOR UPDATE",
+        [data.orderId],
       );
-    } else if (data.action === "mark_paid") {
-      if (order.status === "paid") throw new Error("سفارش قبلاً پرداخت شده");
-      const fullOrder = await dbOne<any>("SELECT total FROM orders WHERE id = $1", [order.id]);
-      await finalizePaidOrder(order.id, null, {
-        refId: "MANUAL",
-        cardPan: null,
-        raw: { manual: true, note: data.note ?? null },
-      });
-      await getDb().query(
-        "INSERT INTO payments (order_id, gateway, amount, status, ref_id, verified_at, raw) VALUES ($1,'manual',$2,'verified','MANUAL',now(),$3)",
-        [order.id, Number(fullOrder?.total ?? 0), JSON.stringify({ note: data.note ?? null })],
-      );
-      if (data.note)
-        await getDb().query("UPDATE orders SET admin_note = $1 WHERE id = $2", [
-          data.note,
-          order.id,
-        ]);
-    } else {
-      const items = await dbQuery<any>(
-        "SELECT id, product_id FROM order_items WHERE order_id = $1",
-        [order.id],
-      );
-      for (const it of items) {
-        const p = it.product_id
-          ? await dbOne<any>("SELECT download_days FROM products WHERE id = $1", [it.product_id])
-          : null;
-        await getDb().query(
-          "UPDATE order_items SET download_count = 0, download_expires_at = $1 WHERE id = $2",
-          [new Date(Date.now() + (p?.download_days ?? 30) * 86400_000).toISOString(), it.id],
+      const order = orderRes.rows[0];
+      if (!order) throw new Error("سفارش یافت نشد");
+      if (data.action === "cancel") {
+        if (order.status === "paid") throw new Error("سفارش پرداخت‌شده قابل لغو نیست");
+        await client.query(
+          "UPDATE orders SET status = 'cancelled', cancelled_at = now(), admin_note = COALESCE($1, admin_note) WHERE id = $2",
+          [data.note ?? null, order.id],
         );
+      } else if (data.action === "mark_paid") {
+        if (order.status === "paid") throw new Error("سفارش قبلاً پرداخت شده");
+        await finalizePaidOrder(client, order.id);
+        await client.query(
+          "INSERT INTO payments (order_id, gateway, amount, status, ref_id, verified_at, raw) VALUES ($1,'manual',$2,'verified','MANUAL',now(),$3)",
+          [order.id, Number(order.total ?? 0), JSON.stringify({ note: data.note ?? null })],
+        );
+        if (data.note)
+          await client.query("UPDATE orders SET admin_note = $1 WHERE id = $2", [
+            data.note,
+            order.id,
+          ]);
+      } else {
+        const items = await client.query<{ id: string; product_id: string | null }>(
+          "SELECT id, product_id FROM order_items WHERE order_id = $1",
+          [order.id],
+        );
+        for (const it of items.rows) {
+          const productRes = it.product_id
+            ? await client.query<{ download_days: number }>(
+                "SELECT download_days FROM products WHERE id = $1",
+                [it.product_id],
+              )
+            : undefined;
+          const days = productRes?.rows[0]?.download_days ?? 30;
+          await client.query(
+            "UPDATE order_items SET download_count = 0, download_expires_at = $1 WHERE id = $2",
+            [new Date(Date.now() + days * 86400_000).toISOString(), it.id],
+          );
+        }
       }
+      await client.query(
+        "INSERT INTO audit_logs (actor_id, action, entity, entity_id, meta) VALUES ($1,$2,'order',$3,$4)",
+        [
+          context.userId,
+          `order.${data.action}`,
+          order.id,
+          JSON.stringify({ note: data.note ?? null }),
+        ],
+      );
+      await client.query("COMMIT");
+      return { ok: true };
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      client.release();
     }
-    await getDb().query(
-      "INSERT INTO audit_logs (actor_id, action, entity, entity_id, meta) VALUES ($1,$2,'order',$3,$4)",
-      [
-        context.userId,
-        `order.${data.action}`,
-        order.id,
-        JSON.stringify({ note: data.note ?? null }),
-      ],
-    );
-    return { ok: true };
   });
 
 export const adminSetUserRole = createServerFn({ method: "POST" })
@@ -514,36 +567,36 @@ export const adminGetStats = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
-    const paid = await dbQuery<any>("SELECT total FROM orders WHERE status = 'paid'");
-    const pending = await dbOne<{ c: string }>(
-      "SELECT COUNT(*)::text AS c FROM orders WHERE status = 'pending_payment'",
-    );
-    const users = await dbOne<{ c: string }>("SELECT COUNT(*)::text AS c FROM profiles");
-    const products = await dbOne<{ c: string }>(
-      "SELECT COUNT(*)::text AS c FROM products WHERE status = 'published'",
-    );
-    const messages = await dbOne<{ c: string }>(
-      "SELECT COUNT(*)::text AS c FROM contact_messages WHERE is_read = false",
-    );
-    const recent = await dbQuery<any>(
-      "SELECT id, order_number, customer_name, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 8",
-    );
-    const paid30 = await dbQuery<any>(
-      "SELECT total, paid_at FROM orders WHERE status = 'paid' AND paid_at >= $1",
-      [since30],
-    );
-    const revenue = paid.reduce((s: number, o: any) => s + Number(o.total), 0);
+    const [totals, pending, users, products, messages, recent, paid30] = await Promise.all([
+      dbOne<{ revenue: string; c: string }>(
+        "SELECT COALESCE(SUM(total), 0)::text AS revenue, COUNT(*)::text AS c FROM orders WHERE status = 'paid'",
+      ),
+      dbOne<{ c: string }>(
+        "SELECT COUNT(*)::text AS c FROM orders WHERE status = 'pending_payment'",
+      ),
+      dbOne<{ c: string }>("SELECT COUNT(*)::text AS c FROM profiles"),
+      dbOne<{ c: string }>("SELECT COUNT(*)::text AS c FROM products WHERE status = 'published'"),
+      dbOne<{ c: string }>(
+        "SELECT COUNT(*)::text AS c FROM contact_messages WHERE is_read = false",
+      ),
+      dbQuery<any>(
+        "SELECT id, order_number, customer_name, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 8",
+      ),
+      dbQuery<{ total: string; paid_at: any }>(
+        "SELECT total::text AS total, paid_at FROM orders WHERE status = 'paid' AND paid_at >= $1",
+        [since30],
+      ),
+    ]);
     const daily: Record<string, number> = {};
     for (let i = 29; i >= 0; i--)
       daily[new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10)] = 0;
     for (const o of paid30) {
-      const paidAt = o.paid_at ? new Date(o.paid_at).toISOString() : "";
-      const k = paidAt.slice(0, 10);
+      const k = o.paid_at ? new Date(o.paid_at).toISOString().slice(0, 10) : "";
       if (k in daily) daily[k] = (daily[k] ?? 0) + Number(o.total);
     }
     return {
-      revenue,
-      paidOrders: paid.length,
+      revenue: Number(totals?.revenue ?? 0),
+      paidOrders: Number(totals?.c ?? 0),
       pendingOrders: Number(pending?.c ?? 0),
       users: Number(users?.c ?? 0),
       products: Number(products?.c ?? 0),
@@ -586,12 +639,4 @@ export const adminDeleteProductFile = createServerFn({ method: "POST" })
       await getDb().query("UPDATE products SET image_path = NULL WHERE id = $1", [data.productId]);
     }
     return { ok: true };
-  });
-
-export const adminSignImage = createServerFn({ method: "POST" })
-  .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ path: z.string().min(1) }).parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    return { url: storageUrl(data.path) };
   });

@@ -332,6 +332,16 @@ export const cmsGetPreview = createServerFn({ method: "GET" })
   .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
+    // Authors may only preview (and save) their own drafts; editors and admins
+    // can preview everything.
+    if (context.cmsRole === "author") {
+      const owner = await dbOne<{ created_by: string | null }>(
+        `SELECT created_by FROM ${data.type === "page" ? "cms_pages" : "cms_posts"} WHERE id = $1`,
+        [data.id],
+      );
+      if (owner?.created_by && owner.created_by !== context.userId)
+        throw new Error("دسترسی غیرمجاز");
+    }
     const row = await getAdminEntity(data.type, data.id);
     const preview = await getAdminPreview(data.type, data.id);
     if (!preview || !row) return null;

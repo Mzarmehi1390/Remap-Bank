@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute } from "@tanstack/react-router";
-import { isAdminUser, userFromRequest } from "@/lib/custom-auth.server";
+import { cmsRoleFromRoles, getUserRoles, userFromRequest } from "@/lib/custom-auth.server";
 import { dbOne } from "@/lib/db";
 import { deleteFile, saveFile, storageUrl } from "@/lib/storage.server";
 import { detectImage } from "@/lib/image-meta";
@@ -43,8 +43,10 @@ export const Route = createFileRoute("/api/cms-media")({
       POST: async ({ request }) => {
         const u = await userFromRequest();
         if (!u) return jsonError("برای بارگذاری وارد شوید.", 401);
-        if (!(await isAdminUser(u.id)))
-          return jsonError("فقط مدیران می‌توانند فایل بارگذاری کنند.", 403);
+        // Editors manage the media library through server functions, so uploads to
+        // this route accept the same CMS roles (admin, editor, author).
+        if (!cmsRoleFromRoles(await getUserRoles(u.id)))
+          return jsonError("فقط کاربران بخش محتوا می‌توانند فایل بارگذاری کنند.", 403);
 
         let form: FormData;
         try {

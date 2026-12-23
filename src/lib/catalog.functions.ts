@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { contactSchema } from "./validation";
 import { dbQuery, dbOne } from "./db";
+import { clientIp, isThrottled, recordThrottle } from "./custom-auth.server";
 import { storageUrl } from "./storage.server";
 
 export type CategoryRow = {
@@ -269,26 +270,23 @@ export const pgGetSiteSettings = createServerFn({ method: "GET" }).handler(async
 export const pgSubmitContact = createServerFn({ method: "POST" })
   .validator((d: unknown) => contactSchema.parse(d))
   .handler(async ({ data }) => {
-    const since = new Date(Date.now() - 3600_000).toISOString();
-    const { rows } = await (
-      await import("./db")
-    )
-      .getDb()
-      .query(
-        "SELECT COUNT(*)::int AS c FROM contact_messages WHERE created_at >= $1 AND (email = $2 OR mobile = $3)",
-        [since, data.email || null, data.mobile || null],
-      );
-    if ((rows[0]?.c ?? 0) >= 5) {
+    // Rate limit by IP and by contact details in the shared auth_throttle table.
+    // The previous query compared against NULL, which matched nothing, so a visitor
+    // who left both email and mobile empty could post without any limit.
+    const ip = await clientIp();
+    const keys = [
+      ...(ip ? [`contact:${ip}`] : []),
+      ...(data.email ? [`contact-email:${data.email}`] : []),
+      ...(data.mobile ? [`contact-mobile:${data.mobile}`] : []),
+    ];
+    if (await isThrottled(keys, 5, 60)) {
       return { ok: false as const, error: "تعداد پیام‌های ارسالی زیاد است. کمی بعد تلاش کنید." };
     }
-    await (
-      await import("./db")
-    )
-      .getDb()
-      .query(
-        "INSERT INTO contact_messages (name, email, mobile, subject, message) VALUES ($1,$2,$3,$4,$5)",
-        [data.name, data.email || null, data.mobile || null, data.subject || null, data.message],
-      );
+    await recordThrottle(keys, 60);
+    await dbQuery(
+      "INSERT INTO contact_messages (name, email, mobile, subject, message) VALUES ($1,$2,$3,$4,$5)",
+      [data.name, data.email || null, data.mobile || null, data.subject || null, data.message],
+    );
     return { ok: true as const };
   });
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Client } from "pg";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const { beforeAll, afterAll } = (await import("bun:test")) as any;
 
@@ -17,6 +18,26 @@ import {
   getLiveBySlug,
   getEntityRow,
 } from "./cms.server";
+
+// These tests need a migrated database (CI provides one). Without a database,
+// e.g. a bare local `bun test`, they are skipped instead of failing.
+async function databaseReady(): Promise<boolean> {
+  const client = new Client({
+    connectionString: process.env["DATABASE_URL"],
+    connectionTimeoutMillis: 2000,
+  });
+  try {
+    await client.connect();
+    await client.query("SELECT 1 FROM cms_pages LIMIT 1");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+const HAS_DB = await databaseReady();
+const dbTest = test.skipIf(!HAS_DB);
 
 const suffix = Date.now().toString(36);
 const emails = {
@@ -70,6 +91,7 @@ async function createUser(email: string, role: string) {
 }
 
 beforeAll(async () => {
+  if (!HAS_DB) return;
   authorId = await createUser(emails.author, "author");
   editorId = await createUser(emails.editor, "editor");
   adminId = await createUser(emails.admin, "admin");
@@ -86,6 +108,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (!HAS_DB) return;
   for (const id of [pageId, scheduledPageId]) {
     if (id) {
       await getDb().query("DELETE FROM cms_live WHERE entity_type='page' AND entity_id=$1", [id]);
@@ -121,14 +144,14 @@ describe("CMS role mapping", () => {
 });
 
 describe("CMS review workflow", () => {
-  test("author can submit own draft for review", async () => {
+  dbTest("author can submit own draft for review", async () => {
     const res = await submitForReview("page", pageId, authorId, "author");
     expect(res.ok).toBe(true);
     const row = await getEntityRow("page", pageId);
     expect(row?.status).toBe("pending_review");
   });
 
-  test("author cannot submit another author's draft", async () => {
+  dbTest("author cannot submit another author's draft", async () => {
     const other = await saveDraft("page", validPageInput("صفحه دیگر", `other-${suffix}`), authorId);
     // reassign created_by to a different user by updating directly
     await getDb().query("UPDATE cms_pages SET created_by=$1 WHERE id=$2", [adminId, other.id]);
@@ -145,14 +168,14 @@ describe("CMS review workflow", () => {
     await getDb().query("DELETE FROM cms_pages WHERE id=$1", [other.id]);
   });
 
-  test("editor can publish a pending_review entity", async () => {
+  dbTest("editor can publish a pending_review entity", async () => {
     const res = await publishEntity("page", pageId, { actorId: editorId });
     expect(res.ok).toBe(true);
     const row = await getEntityRow("page", pageId);
     expect(row?.status).toBe("published");
   });
 
-  test("admin can publish", async () => {
+  dbTest("admin can publish", async () => {
     // unpublish then publish as admin
     await getDb().query("UPDATE cms_pages SET status='draft', published_at=NULL WHERE id=$1", [
       pageId,
@@ -164,7 +187,7 @@ describe("CMS review workflow", () => {
 });
 
 describe("scheduled publish", () => {
-  test("scheduled content is not live before its time", async () => {
+  dbTest("scheduled content is not live before its time", async () => {
     const future = new Date(Date.now() + 60_000).toISOString();
     const r = await scheduleEntity("page", scheduledPageId, future, adminId);
     expect(r.ok).toBe(true);
@@ -175,7 +198,7 @@ describe("scheduled publish", () => {
     expect(live === null).toBe(true);
   });
 
-  test("scheduled content goes live after its time", async () => {
+  dbTest("scheduled content goes live after its time", async () => {
     // move scheduled_at into the past
     await getDb().query(
       "UPDATE cms_pages SET scheduled_at = now() - interval '1 second' WHERE id=$1",
