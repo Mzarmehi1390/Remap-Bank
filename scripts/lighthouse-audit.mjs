@@ -32,11 +32,14 @@ for (let i = 0; i < URLS.length; i++) {
   const slug = name.replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "") || "home";
   const out = path.join(OUT_DIR, `${String(i).padStart(2, "0")}-${slug}.json`);
   const entry = { url, name, ok: false, scores: {}, failing: [], error: "" };
-  // Chrome occasionally fails to record the trace (seen on /cart); one retry
-  // after a short pause keeps a flaky run from failing the whole audit.
+  // Chrome occasionally fails to record the trace ("Something went wrong with
+  // recording the trace over your page load", seen on /cart and /faq); a few
+  // retries after a growing pause keep a flaky run from failing the audit.
   const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-  for (let attempt = 1; attempt <= 2 && !entry.ok; attempt++) {
+  const ATTEMPTS = 3;
+  for (let attempt = 1; attempt <= ATTEMPTS && !entry.ok; attempt++) {
     try {
+      fs.rmSync(out, { force: true });
       execFileSync(
         "lighthouse",
         [
@@ -80,8 +83,9 @@ for (let i = 0; i < URLS.length; i++) {
         }
       }
     } catch (e) {
-      entry.error = String(e?.message || e).slice(0, 400);
-      if (attempt === 1) sleep(3000);
+      const stderr = e?.stderr ? String(e.stderr).trim().split("\n").slice(-2).join(" ") : "";
+      entry.error = `${String(e?.message || e).slice(0, 300)}${stderr ? ` — ${stderr.slice(0, 200)}` : ""}`;
+      if (attempt < ATTEMPTS) sleep(attempt * 4000);
     }
   }
   if (!entry.ok && entry.error) report.failures.push(`${name} lighthouse failed: ${entry.error}`);
