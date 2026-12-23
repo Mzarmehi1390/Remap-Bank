@@ -122,6 +122,12 @@ if (OUTCOMES.smoke && OUTCOMES.smoke !== "success" && fs.existsSync(".ci/server.
 
 const body = lines.join("\n").slice(0, 60_000);
 console.log(body);
+try {
+  fs.mkdirSync(".ci", { recursive: true });
+  fs.writeFileSync(".ci/report.md", body);
+} catch (e) {
+  console.error("[report] could not write .ci/report.md:", e?.message || e);
+}
 
 const token = process.env.GITHUB_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY;
