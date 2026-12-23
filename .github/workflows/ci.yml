@@ -49,16 +49,19 @@ jobs:
       - name: Lint
         id: lint
         continue-on-error: true
+        shell: bash
         run: bun run lint 2>&1 | tee .ci/lint.txt
       - name: Typecheck
         id: typecheck
         continue-on-error: true
+        shell: bash
         run: bun run typecheck 2>&1 | tee .ci/typecheck.txt
       - name: Apply database schema
         run: node scripts/apply-schema.mjs
       - name: Unit and CMS database tests
         id: tests
         continue-on-error: true
+        shell: bash
         run: bun run test 2>&1 | tee .ci/test.txt
       - name: Build
         id: build
@@ -94,6 +97,7 @@ jobs:
         id: smoke
         if: steps.build.outcome == 'success' && steps.health.outcome == 'success'
         continue-on-error: true
+        shell: bash
         run: node scripts/e2e-smoke.mjs 2>&1 | tee .ci/smoke.txt
       - uses: browser-actions/setup-chrome@v1
         id: chrome
@@ -107,6 +111,7 @@ jobs:
         id: lighthouse
         if: steps.build.outcome == 'success' && steps.health.outcome == 'success'
         continue-on-error: true
+        shell: bash
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: node scripts/lighthouse-audit.mjs 2>&1 | tee .ci/lighthouse.txt

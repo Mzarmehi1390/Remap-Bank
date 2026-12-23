@@ -32,50 +32,59 @@ for (let i = 0; i < URLS.length; i++) {
   const slug = name.replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "") || "home";
   const out = path.join(OUT_DIR, `${String(i).padStart(2, "0")}-${slug}.json`);
   const entry = { url, name, ok: false, scores: {}, failing: [], error: "" };
-  try {
-    execFileSync(
-      "lighthouse",
-      [
-        url,
-        "--output=json",
-        `--output-path=${out}`,
-        "--quiet",
-        `--only-categories=${CATS.join(",")}`,
-        `--chrome-flags=${CHROME_FLAGS}`,
-        "--max-wait-for-load=45000",
-      ],
-      { stdio: "pipe", timeout: 240_000 },
-    );
-    const r = JSON.parse(fs.readFileSync(out, "utf8"));
-    for (const c of CATS) entry.scores[c] = r.categories?.[c]?.score ?? null;
-    for (const c of CATS) {
-      const cat = r.categories?.[c];
-      for (const ref of cat?.auditRefs || []) {
-        const a = r.audits?.[ref.id];
-        if (!a || a.score == null || a.score >= 0.9) continue;
-        if (["notApplicable", "informative", "manual"].includes(a.scoreDisplayMode)) continue;
-        entry.failing.push({
-          category: c,
-          id: ref.id,
-          title: a.title,
-          score: a.score,
-          weight: Number(ref.weight || 0),
-          display: a.displayValue || "",
-        });
+  // Chrome occasionally fails to record the trace (seen on /cart); one retry
+  // after a short pause keeps a flaky run from failing the whole audit.
+  const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  for (let attempt = 1; attempt <= 2 && !entry.ok; attempt++) {
+    try {
+      execFileSync(
+        "lighthouse",
+        [
+          url,
+          "--output=json",
+          `--output-path=${out}`,
+          "--quiet",
+          `--only-categories=${CATS.join(",")}`,
+          `--chrome-flags=${CHROME_FLAGS}`,
+          "--max-wait-for-load=45000",
+        ],
+        { stdio: "pipe", timeout: 240_000 },
+      );
+      const r = JSON.parse(fs.readFileSync(out, "utf8"));
+      entry.scores = {};
+      entry.failing = [];
+      for (const c of CATS) entry.scores[c] = r.categories?.[c]?.score ?? null;
+      for (const c of CATS) {
+        const cat = r.categories?.[c];
+        for (const ref of cat?.auditRefs || []) {
+          const a = r.audits?.[ref.id];
+          if (!a || a.score == null || a.score >= 0.9) continue;
+          if (["notApplicable", "informative", "manual"].includes(a.scoreDisplayMode)) continue;
+          entry.failing.push({
+            category: c,
+            id: ref.id,
+            title: a.title,
+            score: a.score,
+            weight: Number(ref.weight || 0),
+            display: a.displayValue || "",
+          });
+        }
       }
-    }
-    entry.failing.sort((a, b) => b.weight - a.weight || a.score - b.score);
-    entry.ok = true;
-    for (const c of CATS) {
-      const score = entry.scores[c];
-      if (score == null || score < THRESHOLDS[c]) {
-        report.failures.push(`${name} ${c} ${score == null ? "n/a" : score.toFixed(2)}`);
+      entry.failing.sort((a, b) => b.weight - a.weight || a.score - b.score);
+      entry.ok = true;
+      entry.error = "";
+      for (const c of CATS) {
+        const score = entry.scores[c];
+        if (score == null || score < THRESHOLDS[c]) {
+          report.failures.push(`${name} ${c} ${score == null ? "n/a" : score.toFixed(2)}`);
+        }
       }
+    } catch (e) {
+      entry.error = String(e?.message || e).slice(0, 400);
+      if (attempt === 1) sleep(3000);
     }
-  } catch (e) {
-    entry.error = String(e?.message || e).slice(0, 400);
-    report.failures.push(`${name} lighthouse failed: ${entry.error}`);
   }
+  if (!entry.ok && entry.error) report.failures.push(`${name} lighthouse failed: ${entry.error}`);
   report.urls.push(entry);
 }
 

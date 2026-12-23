@@ -105,8 +105,11 @@ everything needed to run the app itself:
 
 - Text responses (HTML, JSON, JS, CSS, XML) are compressed with brotli or gzip in
   `src/server.ts`; hashed build assets under `/assets/` and `/_build/` are served
-  with `Cache-Control: public, max-age=31536000, immutable`, `/fonts/` and the
-  hero images with a week to a month of caching.
+  with `Cache-Control: public, max-age=31536000, immutable`. Nitro serves the
+  build output itself, so `vite.config.ts` carries a small Nitro module that
+  enables `compressPublicAssets` (precompressed `.gz`/`.br` variants served by
+  Nitro's static handler) and adds caching for `/fonts/`, the hero images and the
+  favicon.
 - Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
   subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
   Google Fonts under the SIL Open Font License, and `src/styles.css` declares

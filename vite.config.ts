@@ -5,10 +5,39 @@
 // Lovable hosting, login, or any private registry.
 // Do not add those plugins manually here; duplicate plugins will break the app.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import type { PluginOption } from "vite";
 
 const previewHost = process.env["PREVIEW_HOSTNAME"];
 
+// A Nitro module carried on a Vite plugin (Nitro's Vite integration loads the
+// `nitro` property of every plugin as a Nitro module). Nitro serves the hashed
+// assets and public/ files itself, before src/server.ts runs, so they had no
+// Cache-Control and were sent uncompressed. This enables build-time precompressed
+// variants (.gz / .br) and adds cache headers for the fonts, favicon and hero
+// images. The `/assets/**` rule (immutable, one year) is added by Nitro itself.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const nitroPerfModule = {
+  name: "remap-bank:perf",
+  nitro: {
+    name: "remap-bank:perf",
+    setup(nitro: any) {
+      nitro.options.compressPublicAssets = { gzip: true, brotli: { quality: 6 }, zstd: false };
+      const rules = nitro.options.routeRules ?? (nitro.options.routeRules = {});
+      rules["/fonts/**"] ??= {
+        headers: { "cache-control": "public, max-age=2592000, stale-while-revalidate=86400" },
+      };
+      rules["/hero-ecu-*.webp"] ??= {
+        headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" },
+      };
+      rules["/favicon.svg"] ??= {
+        headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" },
+      };
+    },
+  },
+} as unknown as PluginOption;
+
 export default defineConfig({
+  plugins: [nitroPerfModule],
   vite: previewHost ? { server: { allowedHosts: [previewHost] } } : {},
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
