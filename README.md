@@ -5,7 +5,9 @@
 ## Self-hosting (PostgreSQL backend)
 
 The app uses its own PostgreSQL backend (plain PostgreSQL + local file storage + cookie
-sessions). It reads all settings from environment variables (see `.env.example`).
+sessions). It reads all settings from environment variables (see `.env.example`). A complete
+Persian deployment guide — server, database, HTTPS, Zarinpal, SMTP, backups and
+troubleshooting — is in [DEPLOY.md](./DEPLOY.md).
 
 1. Start Postgres: `docker compose up -d`. On first start it applies
    `drizzle/custom-backend.sql` and the CMS migrations (`0004`–`0006`) automatically.
