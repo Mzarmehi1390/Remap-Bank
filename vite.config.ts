@@ -44,8 +44,36 @@ const nitroPerfModule = {
   },
 } as unknown as PluginOption;
 
+// Rolldown puts every module the client entry imports statically (React, the
+// router, TanStack Start/Query, the route configs, zod, the shared helpers)
+// into ~20 small chunks, and the HTML module-preloads each of them. On HTTP/1.1
+// (six connections) those extra requests sit in front of the first paint. One
+// `initial` chunk for the `$initial` modules (everything reachable statically
+// from an entry, lazy routes keep their own chunks) leaves the entry importing
+// a single chunk instead.
+const initialChunkPlugin = {
+  name: "remap-bank:initial-chunk",
+  config() {
+    return {
+      environments: {
+        client: {
+          build: {
+            rolldownOptions: {
+              output: {
+                codeSplitting: {
+                  groups: [{ name: "initial", tags: ["$initial"] }],
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+  },
+} as unknown as PluginOption;
+
 export default defineConfig({
-  plugins: [nitroPerfModule],
+  plugins: [nitroPerfModule, initialChunkPlugin],
   vite: previewHost ? { server: { allowedHosts: [previewHost] } } : {},
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

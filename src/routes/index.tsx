@@ -57,7 +57,20 @@ export const Route = createFileRoute("/")({
         content: "فایل ریمپ، داموس و دامپ خام ایسیو با دانلود فوری پس از پرداخت.",
       },
     ],
-    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/` }],
+    links: [
+      { rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/` },
+      // The hero image is the LCP element on phones; preloading it in the head
+      // starts the request as soon as the head is read, before the inlined
+      // stylesheet has been scanned and the body has been parsed.
+      {
+        rel: "preload",
+        as: "image",
+        href: "/hero-ecu-400w.webp",
+        imageSrcSet:
+          "/hero-ecu-400w.webp 400w, /hero-ecu-800w.webp 800w, /hero-ecu-1248w.webp 1248w",
+        imageSizes: "(max-width: 640px) 220px, (max-width: 1024px) 80vw, 40vw",
+      },
+    ],
   }),
   loader: ({ context }) =>
     Promise.all([

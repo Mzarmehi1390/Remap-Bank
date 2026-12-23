@@ -125,6 +125,14 @@ everything needed to run the app itself:
 - `scrollRestoration` in `src/router.tsx` only resets the scroll after a
   client-side navigation; a fresh page load is already at the top and skipping
   that `scrollTo(0, 0)` avoids a forced reflow right after hydration.
+- `vite.config.ts` groups the modules the client entry loads statically into a
+  single `initial` chunk (`rolldownOptions.output.codeSplitting.groups` with the
+  `$initial` tag); the entry imports one chunk instead of ~20 small ones, which
+  removes request waves before the first paint on HTTP/1.1 and shrinks the
+  module-preload list in the HTML. Lazy route chunks keep their own chunks.
+- The home page preloads its hero image (`links` in `src/routes/index.tsx`), so
+  the LCP request starts as soon as the head is read instead of after the
+  inlined stylesheet has been scanned and the body parsed.
 - Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
   subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
   Google Fonts under the SIL Open Font License, and `src/styles.css` declares
