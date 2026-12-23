@@ -168,7 +168,7 @@ function HomePage() {
                 <img
                   src="/hero-ecu-800w.webp"
                   srcSet="/hero-ecu-400w.webp 400w, /hero-ecu-800w.webp 800w, /hero-ecu-1248w.webp 1248w"
-                  sizes="(max-width: 640px) 100vw, 50vw"
+                  sizes="(max-width: 640px) 220px, (max-width: 1024px) 80vw, 40vw"
                   alt="برد الکترونیکی ایسیو خودرو"
                   width={1248}
                   height={832}

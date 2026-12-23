@@ -8,7 +8,16 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    // After a navigation the router resets or restores the scroll position. On a
+    // fresh page load that `scrollTo(0, 0)` ran right after hydration and forced
+    // the browser to lay the whole page out synchronously (Lighthouse reported
+    // 40-60 ms of forced reflow on every page). A fresh page is already at the
+    // top, so only reset the scroll once the user has navigated in the app
+    // (the history index is above 0 after a client-side navigation).
+    scrollRestoration: ({ location }) => {
+      const index = (location.state as { __TSR_index?: unknown } | undefined)?.__TSR_index;
+      return typeof index === "number" && index > 0;
+    },
     defaultPreloadStaleTime: 0,
     dehydrate: () =>
       ({

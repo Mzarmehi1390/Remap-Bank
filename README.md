@@ -116,6 +116,15 @@ everything needed to run the app itself:
   instead of a render-blocking `<link rel="stylesheet">`; the client manifest
   carries a placeholder and reads the CSS back from the DOM, so hydration does
   not download it a second time.
+- Labels stay legible on phones: the `eyebrow` utility is 0.75rem and an
+  unlayered rule in `src/styles.css` lifts the `text-[9px]`/`text-[10px]`/
+  `text-[11px]` labels (and the hero schematic's SVG text) to 12px, which keeps
+  Lighthouse's `font-size` audit (best practices) passing.
+- The hero image asks for the 400w file on phones (`sizes` starts with
+  `220px`), so a ~360px wide column does not download the 800w file.
+- `scrollRestoration` in `src/router.tsx` only resets the scroll after a
+  client-side navigation; a fresh page load is already at the top and skipping
+  that `scrollTo(0, 0)` avoids a forced reflow right after hydration.
 - Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
   subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
   Google Fonts under the SIL Open Font License, and `src/styles.css` declares

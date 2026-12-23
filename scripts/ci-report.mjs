@@ -35,6 +35,7 @@ function sourceText(source) {
     const url = source.url.replace(/^https?:\/\/[^/]+/, "");
     return `${url}:${source.line ?? 0}:${source.column ?? 0}`;
   }
+  if (source.type === "text" && typeof source.value === "string") return source.value;
   return "";
 }
 
@@ -48,6 +49,18 @@ function itemText(it) {
     const node = it.node.selector || it.node.snippet || "";
     if (node) parts.push(`node ${node}`.slice(0, 140));
   }
+  if (typeof it.selector === "string" && it.selector)
+    parts.push(`selector ${it.selector}`.slice(0, 110));
+  else if (it.selector && typeof it.selector === "object") {
+    const sel = it.selector.selector || it.selector.snippet || "";
+    if (sel) parts.push(`selector ${sel}`.slice(0, 110));
+  }
+  if (it.coverage != null) parts.push(`coverage ${it.coverage}`);
+  if (it.fontSize != null) parts.push(`font-size ${it.fontSize}`);
+  if (it.phase != null) {
+    const timing = it.timing == null ? "" : ` ${Math.round(it.timing)} ms`;
+    parts.push(`${it.phase}${timing}${it.percent ? ` (${it.percent})` : ""}`);
+  }
   if (it.cacheLifetimeMs != null)
     parts.push(`ttl ${Math.round(it.cacheLifetimeMs / 86400000)}d`);
   if (it.totalBytes != null) parts.push(`total ${fmtKiB(it.totalBytes)}`);
@@ -57,9 +70,28 @@ function itemText(it) {
   return parts.length ? parts.join(" · ") : JSON.stringify(it).slice(0, 180);
 }
 
+function subItemText(sub) {
+  const parts = [String(sub.source ?? "").replace(/^.*node_modules\//, "node_modules/")];
+  if (sub.sourceBytes != null) parts.push(`total ${fmtKiB(sub.sourceBytes)}`);
+  if (sub.sourceWastedBytes != null) parts.push(`unused ${fmtKiB(sub.sourceWastedBytes)}`);
+  return parts.join(" · ").slice(0, 170);
+}
+
 // Reads the saved Lighthouse reports and lists, for every failing audit that
 // carries details, which URLs, images, scripts or source locations they are
 // about (so the next fix does not have to guess from the audit title).
+function networkTreeText(node, depth = 0) {
+  const pad = "  ".repeat(depth);
+  const head = `${pad}${String(node.url ?? "").replace(/^https?:\/\/[^/]+/, "")} ${fmtKiB(node.transferSize ?? 0)} ${Math.round(node.navStartToEndTime ?? 0)} ms`;
+  const lines = [head];
+  if (depth < 3) {
+    for (const child of Object.values(node.children ?? {})) {
+      lines.push(...networkTreeText(child, depth + 1).split("\n").slice(0, 8));
+    }
+  }
+  return lines.join("\n");
+}
+
 function lighthouseDetails(lh) {
   const dir = ".ci/lighthouse";
   if (!fs.existsSync(dir)) return [];
@@ -76,21 +108,39 @@ function lighthouseDetails(lh) {
       const rows = [];
       const items = Array.isArray(d.items) ? d.items : [];
       for (const item of items) {
-        // Some insights wrap a sub-table (forced reflow lists a row per source).
+        // Some insights wrap a sub-table (forced reflow lists a row per source,
+        // the LCP element has an element table and a phase table).
         if (item && Array.isArray(item.items)) {
-          for (const row of item.items.slice(0, 3)) rows.push(itemText(row));
+          for (const row of item.items.slice(0, 5)) rows.push(itemText(row));
         } else {
           rows.push(itemText(item));
+          if (item && item.subItems && Array.isArray(item.subItems.items)) {
+            for (const sub of item.subItems.items.slice(0, 5)) rows.push(`↳ ${subItemText(sub)}`);
+          }
         }
       }
       if (rows.length === 0) rows.push(JSON.stringify(d).slice(0, 200));
+      if (id === "network-dependency-tree-insight") {
+        const trees = [];
+        for (const item of items) {
+          const chains = item && item.value && item.value.chains;
+          if (!chains) continue;
+          for (const node of Object.values(chains)) {
+            if (trees.length < 2) trees.push(networkTreeText(node, 0));
+          }
+        }
+        if (trees.length) {
+          rows.length = 0;
+          for (const tree of trees) for (const line of tree.split("\n").slice(0, 8)) rows.push(line);
+        }
+      }
       let entry = byId.get(id);
       if (!entry) {
         entry = { title: audit.title, pages: new Set(), rows: new Set() };
         byId.set(id, entry);
       }
       entry.pages.add(page);
-      for (const row of rows) if (entry.rows.size < 6) entry.rows.add(row);
+      for (const row of rows) if (entry.rows.size < 8) entry.rows.add(row);
     }
   }
   const out = [];
@@ -98,6 +148,60 @@ function lighthouseDetails(lh) {
     out.push(`- [${id}] ${e.title} (${[...e.pages].slice(0, 4).join(", ")})`);
     for (const row of e.rows) out.push(`  - ${row}`);
     if (out.length > 70) break;
+  }
+  return out;
+}
+
+// Observed (unthrottled) and simulated timings, main-thread work, script
+// bootup time and the request timeline for the pages still being optimized,
+// read from the saved Lighthouse reports.
+function diagnostics(lh) {
+  const dir = ".ci/lighthouse";
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+    const r = readJson(`${dir}/${file}`);
+    if (!r || !r.audits) continue;
+    const page = (r.finalDisplayedUrl || r.requestedUrl || "").replace(lh.base || "", "") || "/";
+    const m = r.audits["metrics"]?.details?.items?.[0];
+    if (m) {
+      const n = (v) => (v == null ? "—" : String(Math.round(v)));
+      const bytes = m.totalByteWeight == null ? "—" : fmtKiB(m.totalByteWeight);
+      out.push(
+        `- ${page} observed ms: FCP ${n(m.observedFirstContentfulPaint)} · LCP ${n(m.observedLargestContentfulPaint)} · DCL ${n(m.observedDomContentLoaded)} · load ${n(m.observedLoad)} · SI ${n(m.observedSpeedIndex)}`,
+      );
+      out.push(
+        `  simulated ms: FCP ${n(m.firstContentfulPaint)} · LCP ${n(m.largestContentfulPaint)} · TBT ${n(m.totalBlockingTime)} · SI ${n(m.speedIndex)} · TTI ${n(m.interactive)} · bytes ${bytes}`,
+      );
+    }
+    if (!(page === "/" || page.startsWith("/product/") || page === "/faq")) continue;
+    const mt = r.audits["mainthread-work-breakdown"]?.details?.items;
+    if (Array.isArray(mt) && mt.length) {
+      out.push(
+        `  main thread: ${mt.map((i) => `${i.groupLabel} ${Math.round(i.duration)}ms`).join(" · ")}`,
+      );
+    }
+    const bt = r.audits["bootup-time"]?.details?.items;
+    if (Array.isArray(bt) && bt.length) {
+      const rows = bt
+        .slice(0, 4)
+        .map(
+          (i) =>
+            `${String(i.url ?? "").replace(/^https?:\/\/[^/]+/, "")} total ${Math.round(i.total ?? 0)}ms eval ${Math.round(i.scripting ?? 0)}ms`,
+        );
+      out.push(`  scripts: ${rows.join(" · ")}`);
+    }
+    const reqs = r.audits["network-requests"]?.details?.items;
+    if (Array.isArray(reqs) && reqs.length) {
+      const http = reqs.filter((q) => typeof q.url === "string" && /^https?:/.test(q.url));
+      out.push(`  requests (${http.length}):`);
+      for (const q of http.slice(0, 24)) {
+        const path = String(q.url).replace(/^https?:\/\/[^/]+/, "");
+        out.push(
+          `    - ${path} ${q.resourceType ?? ""} ${fmtKiB(q.transferSize ?? 0)} @${Math.round(q.networkRequestTime ?? 0)}-${Math.round(q.networkEndTime ?? 0)}ms ${q.statusCode ?? ""}`,
+        );
+      }
+    }
   }
   return out;
 }
@@ -162,6 +266,8 @@ if (lh) {
   }
   const details = lighthouseDetails(lh);
   if (details.length) lines.push("", "Performance audit details:", ...details);
+  const diag = diagnostics(lh);
+  if (diag.length) lines.push("", "Timing and request diagnostics:", ...diag.slice(0, 110));
   if (lh.failures?.length) {
     lines.push("", "Below threshold:", ...lh.failures.map((f) => `- ${f}`));
   }
@@ -173,7 +279,9 @@ if (lh) {
 function logTail(file, maxLines = 30, maxChars = 5000) {
   try {
     const text = fs.readFileSync(file, "utf8");
-    const tail = text.split("\n").slice(-maxLines).join("\n");
+    // Drop only the newline the file ends with, not the first line of a short file.
+    const lines = text.replace(/\n$/, "").split("\n");
+    const tail = lines.slice(-maxLines).join("\n");
     // Strip ANSI colours so the comment is readable.
     return tail.replace(/\u001b\[[0-9;]*m/g, "").slice(-maxChars);
   } catch {

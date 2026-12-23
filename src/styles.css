@@ -315,7 +315,7 @@
 /* Index label used above section titles and on card corners. */
 @utility eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted-foreground);
@@ -344,6 +344,16 @@
 @utility ink-panel {
   background-color: var(--ink);
   color: var(--paper);
+}
+
+/* Lighthouse's `font-size` audit counts text under 12px as illegible on phones
+   (best-practices). The tiny mono labels across the storefront and admin use
+   text-[9px]/[10px]/[11px]; this unlayered rule lifts them to 12px, overriding
+   the smaller utilities-layer sizes at every call site. */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 0.75rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

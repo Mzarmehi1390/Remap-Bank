@@ -32,7 +32,7 @@ export function EcuSchematic({ className }: { className?: string }) {
         <circle cx="180" cy="70" r="2" fill="currentColor" />
         <circle cx="196" cy="70" r="2" fill="currentColor" />
       </g>
-      <g fontFamily="var(--font-mono)" fontSize="9" fill="currentColor" fillOpacity="0.6">
+      <g fontFamily="var(--font-mono)" fontSize="12" fill="currentColor" fillOpacity="0.6">
         <text x="70" y="196">
           ECU // 32-BIT
         </text>
