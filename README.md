@@ -127,12 +127,17 @@ everything needed to run the app itself:
   client-side navigation; a fresh page load is already at the top and skipping
   that `scrollTo(0, 0)` avoids a forced reflow right after hydration.
 - `src/client.tsx` is TanStack Start's client entry (it picks `src/client.tsx`
-  before its bundled default entry). It waits for the first paint — two
-  animation frames — before importing React, react-dom and `StartClient` and
-  calling `hydrateRoot`, so the server HTML is on screen before the framework
-  code runs (a 2.5 s timeout covers background tabs where frames do not fire).
-  Its only static import is the stylesheet, which keeps the CSS in the entry
-  chunk so `inlineCss` still finds it.
+  before its bundled default entry). It waits for the first contentful paint
+  (a `PerformanceObserver` on the `paint` entries; two animation frames when
+  paint timing is missing, and a 1 s timeout for background tabs where neither
+  fires) before importing React, react-dom and `StartClient` and calling
+  `hydrateRoot`, so the server HTML is on screen and no framework chunk is
+  requested or evaluated before the first paint. Its only static import is the
+  stylesheet, which keeps the CSS in the entry chunk so `inlineCss` still
+  finds it.
+- `/cart` renders its page header (`<h1>سبد خرید`) in the server HTML; the cart
+  body waits for the localStorage/account read, so without the header the
+  largest contentful paint was the content that only appears after hydration.
 - `vite.config.ts` groups the modules the client entry loads statically into a
   single `initial` chunk (`rolldownOptions.output.codeSplitting.groups` with the
   `$initial` tag); the entry imports one chunk instead of ~20 small ones, which

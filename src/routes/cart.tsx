@@ -26,44 +26,18 @@ function CartPage() {
     useCart();
   const { user } = useAuth();
 
-  if (!ready) {
-    return (
-      <div className="container-x space-y-3 py-10">
-        <Skeleton className="h-8 w-48 rounded-none" />
-        <Skeleton className="h-28 w-full rounded-none" />
-      </div>
-    );
-  }
-
-  if (lines.length === 0) {
-    return (
-      <div className="container-x flex justify-center py-16">
-        <div className="card-tech w-full max-w-lg p-10 text-center">
-          <span className="eyebrow">Order sheet / 00</span>
-          <ShoppingCart className="mx-auto mt-4 size-10 text-primary" strokeWidth={1.4} />
-          <h1 className="mt-4 font-display text-2xl font-bold">سبد خرید شما خالی است</h1>
-          <p className="mt-2 text-sm leading-7 text-muted-foreground">
-            از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
-          </p>
-          <Button asChild className="mt-6 rounded-none">
-            <Link to="/shop" search={{}}>
-              رفتن به فروشگاه <ArrowLeft />
-            </Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="container-x py-8">
+      {/* The header is in the server HTML (the cart body below waits for the
+          storage/account read), so the page paints content and its LCP on the
+          first frame instead of after hydration. */}
       <div className="mb-6 flex items-end justify-between border-b-2 border-ink pb-4">
         <div>
           <div className="eyebrow flex items-center gap-3">
             <span className="h-px w-8 bg-primary" /> ORDER SHEET
           </div>
           <h1 className="mt-2 font-display text-3xl font-bold">
-            سبد خرید <span className="num text-primary">({toFa(count)})</span>
+            سبد خرید <span className="num text-primary">({toFa(ready ? count : 0)})</span>
           </h1>
         </div>
         <Link
@@ -74,7 +48,29 @@ function CartPage() {
           + ADD MORE FILES
         </Link>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+
+      {!ready ? (
+        <div className="space-y-3">
+          <Skeleton className="h-28 w-full rounded-none" />
+        </div>
+      ) : lines.length === 0 ? (
+        <div className="flex justify-center py-8">
+          <div className="card-tech w-full max-w-lg p-10 text-center">
+            <span className="eyebrow">Order sheet / 00</span>
+            <ShoppingCart className="mx-auto mt-4 size-10 text-primary" strokeWidth={1.4} />
+            <h2 className="mt-4 font-display text-2xl font-bold">سبد خرید شما خالی است</h2>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+              از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
+            </p>
+            <Button asChild className="mt-6 rounded-none">
+              <Link to="/shop" search={{}}>
+                رفتن به فروشگاه <ArrowLeft />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           {loadingProducts && products.length === 0
             ? Array.from({ length: lines.length }).map((_, i) => (
@@ -179,7 +175,8 @@ function CartPage() {
             <Link to="/checkout">{user ? "ادامه و تسویه‌حساب" : "ورود و تسویه‌حساب"}</Link>
           </Button>
         </aside>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
