@@ -51,19 +51,35 @@ export type PublicProduct = {
 
 const PAGE_SIZE = 12;
 
-export const listFiltersSchema = z.object({
-  q: z.string().trim().max(100).optional(),
-  category: z.string().max(60).optional(),
-  brand: z.string().max(60).optional(),
-  group: z.string().max(60).optional(),
-  sort: z.enum(["newest", "price_asc", "price_desc", "popular"]).optional(),
-  page: z.coerce.number().int().min(1).max(500).optional(),
-  minPrice: z.coerce.number().int().min(0).optional(),
-  maxPrice: z.coerce.number().int().min(0).optional(),
-  featured: z.boolean().optional(),
-  limit: z.coerce.number().int().min(1).max(48).optional(),
-});
-export type ListFilters = z.infer<typeof listFiltersSchema>;
+// A function, not a module-level const: the client build strips every
+// `.validator(...)` call, so a const schema would still be evaluated on the
+// client and keep zod in the initial chunk.
+function listFiltersSchema() {
+  return z.object({
+    q: z.string().trim().max(100).optional(),
+    category: z.string().max(60).optional(),
+    brand: z.string().max(60).optional(),
+    group: z.string().max(60).optional(),
+    sort: z.enum(["newest", "price_asc", "price_desc", "popular"]).optional(),
+    page: z.coerce.number().int().min(1).max(500).optional(),
+    minPrice: z.coerce.number().int().min(0).optional(),
+    maxPrice: z.coerce.number().int().min(0).optional(),
+    featured: z.boolean().optional(),
+    limit: z.coerce.number().int().min(1).max(48).optional(),
+  });
+}
+export type ListFilters = {
+  q?: string | undefined;
+  category?: string | undefined;
+  brand?: string | undefined;
+  group?: string | undefined;
+  sort?: "newest" | "price_asc" | "price_desc" | "popular" | undefined;
+  page?: number | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+  featured?: boolean | undefined;
+  limit?: number | undefined;
+};
 
 function mapProduct(row: any): PublicProduct {
   return {
@@ -117,7 +133,7 @@ export const pgGetCatalogMeta = createServerFn({ method: "GET" }).handler(async 
 });
 
 export const pgListProducts = createServerFn({ method: "GET" })
-  .validator((d: unknown) => listFiltersSchema.parse(d ?? {}))
+  .validator((d: unknown) => listFiltersSchema().parse(d ?? {}))
   .handler(async ({ data }) => {
     const pageSize = data.limit ?? PAGE_SIZE;
     const page = data.page ?? 1;

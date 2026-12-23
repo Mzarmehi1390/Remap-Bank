@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { z } from "zod";
 import { toast } from "sonner";
 import { Check, Loader2, ShieldCheck, Zap, FileCheck2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,13 +10,20 @@ import { apiRequestPasswordReset } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { signInSchema, signUpSchema, emailSchema } from "@/lib/validation";
 
-const searchSchema = z.object({
-  redirect: z.string().max(200).optional(),
-  mode: z.enum(["signin", "signup"]).optional(),
-});
+// Hand-written instead of a zod schema: this route config ships in the initial
+// client chunk on every page, and a schema here pulled zod into that chunk.
+type AuthSearch = { redirect?: string | undefined; mode?: "signin" | "signup" | undefined };
+function validateAuthSearch(input: Record<string, unknown>): AuthSearch {
+  const redirect = input["redirect"];
+  const mode = input["mode"];
+  return {
+    redirect: typeof redirect === "string" && redirect.length <= 200 ? redirect : undefined,
+    mode: mode === "signin" || mode === "signup" ? mode : undefined,
+  };
+}
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => searchSchema.parse(s),
+  validateSearch: validateAuthSearch,
   head: () => ({
     meta: [
       { title: "ورود و ثبت‌نام | بانک ریمپ" },

@@ -6,10 +6,14 @@ import { requireCustomAuth } from "./custom-auth.middleware";
 import { dbQuery, dbOne, getDb } from "./db";
 import { checkoutSchema } from "./validation";
 
-const cartItemsSchema = z
-  .array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(10) }))
-  .min(1)
-  .max(30);
+// A function, not a module-level const: the client build strips every
+// `.validator(...)` call, so a const schema would still be evaluated on the
+// client and keep zod in the initial chunk.
+const cartItemsSchema = () =>
+  z
+    .array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(10) }))
+    .min(1)
+    .max(30);
 
 type CouponRow = {
   id: string;
@@ -57,7 +61,9 @@ async function getPaymentSettings() {
 export const quoteCart = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) =>
-    z.object({ items: cartItemsSchema, couponCode: z.string().trim().max(40).optional() }).parse(d),
+    z
+      .object({ items: cartItemsSchema(), couponCode: z.string().trim().max(40).optional() })
+      .parse(d),
   )
   .handler(async ({ data }) => {
     const ids = data.items.map((i) => i.productId);
@@ -110,7 +116,7 @@ export const quoteCart = createServerFn({ method: "POST" })
 
 export const createOrder = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => checkoutSchema.extend({ items: cartItemsSchema }).parse(d))
+  .validator((d: unknown) => checkoutSchema.extend({ items: cartItemsSchema() }).parse(d))
   .handler(async ({ data, context }) => {
     const userId = context.userId;
     const profile = await dbOne<{ is_active: boolean; email: string | null }>(

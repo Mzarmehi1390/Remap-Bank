@@ -135,6 +135,11 @@ everything needed to run the app itself:
 - The home page preloads its hero image (`links` in `src/routes/index.tsx`), so
   the LCP request starts as soon as the head is read instead of after the
   inlined stylesheet has been scanned and the body parsed.
+- `validateSearch` in `shop`, `blog`, `auth`, `payment/callback` and
+  `reset-password` (and the server-fn schemas in the eager `*.functions.ts`
+  modules) are hand-written or built inside `.validator(...)`. The client build
+  strips every validator call, so zod is no longer part of the initial chunk;
+  it loads only with the lazy route chunks whose forms import `validation.ts`.
 - Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
   subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
   Google Fonts under the SIL Open Font License, and `src/styles.css` declares

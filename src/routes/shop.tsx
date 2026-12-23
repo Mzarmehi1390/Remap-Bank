@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { siteBaseUrlFromMatches } from "@/lib/seo";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { z } from "zod";
 import { Filter, SearchX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,21 +20,43 @@ import { Hydrate } from "@tanstack/react-start";
 import { idle } from "@tanstack/react-start/hydration";
 import { cn } from "@/lib/utils";
 
-const searchSchema = z.object({
-  q: z
-    .union([z.string(), z.number()])
-    .transform((v) => String(v))
-    .optional()
-    .catch(undefined),
-  category: z.string().optional().catch(undefined),
-  brand: z.string().optional().catch(undefined),
-  group: z.string().optional().catch(undefined),
-  sort: z.enum(["newest", "price_asc", "price_desc", "popular"]).optional().catch(undefined),
-  page: z.number().int().min(1).optional().catch(undefined),
-  minPrice: z.number().int().min(0).optional().catch(undefined),
-  maxPrice: z.number().int().min(0).optional().catch(undefined),
-});
-type ShopSearch = z.infer<typeof searchSchema>;
+const SHOP_SORTS = ["newest", "price_asc", "price_desc", "popular"] as const;
+type ShopSort = (typeof SHOP_SORTS)[number];
+
+type ShopSearch = {
+  q?: string | undefined;
+  category?: string | undefined;
+  brand?: string | undefined;
+  group?: string | undefined;
+  sort?: ShopSort | undefined;
+  page?: number | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+};
+
+// Hand-written instead of a zod schema: this route config ships in the initial
+// client chunk on every page, and a schema here pulled zod into that chunk.
+function textParam(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  return typeof value === "number" ? String(value) : undefined;
+}
+function intParam(value: unknown, min: number): number | undefined {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isInteger(n) && n >= min ? n : undefined;
+}
+function validateShopSearch(input: Record<string, unknown>): ShopSearch {
+  const sort = input["sort"];
+  return {
+    q: textParam(input["q"]),
+    category: textParam(input["category"]),
+    brand: textParam(input["brand"]),
+    group: textParam(input["group"]),
+    sort: SHOP_SORTS.includes(sort as ShopSort) ? (sort as ShopSort) : undefined,
+    page: intParam(input["page"], 1),
+    minPrice: intParam(input["minPrice"], 0),
+    maxPrice: intParam(input["maxPrice"], 0),
+  };
+}
 
 const metaQuery = queryOptions({ queryKey: ["catalog-meta"], queryFn: () => getCatalogMeta() });
 const productsQuery = (f: ListFilters) =>
@@ -46,7 +67,7 @@ const productsQuery = (f: ListFilters) =>
   });
 
 export const Route = createFileRoute("/shop")({
-  validateSearch: searchSchema,
+  validateSearch: validateShopSearch,
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
     Promise.all([

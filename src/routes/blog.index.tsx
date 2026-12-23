@@ -1,19 +1,31 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, Tag, User } from "lucide-react";
-import { z } from "zod";
 import { cmsGetBlogMeta, cmsListPosts } from "@/lib/cms.functions";
 import { formatDate, toFa } from "@/lib/format";
 import { Hydrate } from "@tanstack/react-start";
 import { idle } from "@tanstack/react-start/hydration";
 
-const searchSchema = z.object({
-  category: z.string().max(80).optional().catch(undefined),
-  tag: z.string().max(80).optional().catch(undefined),
-  page: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
-});
+// Hand-written instead of a zod schema: this route config ships in the initial
+// client chunk on every page, and a schema here pulled zod into that chunk.
+type BlogSearch = {
+  category?: string | undefined;
+  tag?: string | undefined;
+  page?: number | undefined;
+};
+function blogText(value: unknown): string | undefined {
+  return typeof value === "string" && value.length <= 80 ? value : undefined;
+}
+function validateBlogSearch(input: Record<string, unknown>): BlogSearch {
+  const page = typeof input["page"] === "number" ? input["page"] : Number(input["page"]);
+  return {
+    category: blogText(input["category"]),
+    tag: blogText(input["tag"]),
+    page: Number.isInteger(page) && page >= 1 && page <= 500 ? page : undefined,
+  };
+}
 
 export const Route = createFileRoute("/blog/")({
-  validateSearch: searchSchema,
+  validateSearch: validateBlogSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
     const [list, meta] = await Promise.all([cmsListPosts({ data: deps }), cmsGetBlogMeta()]);

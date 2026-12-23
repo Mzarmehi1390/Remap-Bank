@@ -2,21 +2,33 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { verifyPayment } from "@/lib/orders.functions";
 import { toFa } from "@/lib/format";
 
-const searchSchema = z.object({
-  Authority: z.string().optional(),
-  authority: z.string().optional(),
-  Status: z.string().optional(),
-  status: z.string().optional(),
-});
+// Hand-written instead of a zod schema: this route config ships in the initial
+// client chunk on every page, and a schema here pulled zod into that chunk.
+type CallbackSearch = {
+  Authority?: string | undefined;
+  authority?: string | undefined;
+  Status?: string | undefined;
+  status?: string | undefined;
+};
+function callbackText(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+function validateCallbackSearch(input: Record<string, unknown>): CallbackSearch {
+  return {
+    Authority: callbackText(input["Authority"]),
+    authority: callbackText(input["authority"]),
+    Status: callbackText(input["Status"]),
+    status: callbackText(input["status"]),
+  };
+}
 
 export const Route = createFileRoute("/payment/callback")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>) => searchSchema.parse(s),
+  validateSearch: validateCallbackSearch,
   head: () => ({
     meta: [
       { title: "نتیجه پرداخت | بانک ریمپ" },

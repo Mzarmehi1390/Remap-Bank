@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,11 +8,17 @@ import { Label } from "@/components/ui/label";
 import { apiResetPassword } from "@/lib/api";
 import { passwordSchema } from "@/lib/validation";
 
-const searchSchema = z.object({ token: z.string().max(200).optional().catch(undefined) });
+// Hand-written instead of a zod schema: this route config ships in the initial
+// client chunk on every page, and a schema here pulled zod into that chunk.
+type ResetSearch = { token?: string | undefined };
+function validateResetSearch(input: Record<string, unknown>): ResetSearch {
+  const token = input["token"];
+  return { token: typeof token === "string" && token.length <= 200 ? token : undefined };
+}
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>) => searchSchema.parse(s),
+  validateSearch: validateResetSearch,
   head: () => ({
     meta: [
       { title: "بازیابی رمز عبور | بانک ریمپ" },

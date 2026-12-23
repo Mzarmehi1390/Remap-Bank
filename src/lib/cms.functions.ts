@@ -59,25 +59,29 @@ function assertEditor(context: { cmsRole?: string | null }) {
     throw new Error("دسترسی غیرمجاز");
 }
 
-const entityType = z.enum(["page", "post"]);
-const draftSchema = z.object({
-  type: entityType,
-  id: z.string().uuid().nullable().optional(),
-  title: z.string().max(200),
-  slug: z.string().max(160),
-  excerpt: z.string().max(1000).nullable().optional(),
-  template: z.string().max(30).optional(),
-  blocks: z.array(z.any()).max(400),
-  seo_title: z.string().max(200).nullable().optional(),
-  seo_description: z.string().max(400).nullable().optional(),
-  canonical_url: z.string().max(500).nullable().optional(),
-  og_image_id: z.string().uuid().nullable().optional().or(z.literal("")),
-  noindex: z.boolean().optional(),
-  category_id: z.string().uuid().nullable().optional().or(z.literal("")),
-  featured_media_id: z.string().uuid().nullable().optional().or(z.literal("")),
-  tags: z.array(z.string().max(60)).max(20).optional(),
-  author_name: z.string().max(100).nullable().optional(),
-});
+// Functions, not module-level consts: the client build strips every
+// `.validator(...)` call, so const schemas would still be evaluated on the
+// client and keep zod in the initial chunk.
+const entityType = () => z.enum(["page", "post"]);
+const draftSchema = () =>
+  z.object({
+    type: entityType(),
+    id: z.string().uuid().nullable().optional(),
+    title: z.string().max(200),
+    slug: z.string().max(160),
+    excerpt: z.string().max(1000).nullable().optional(),
+    template: z.string().max(30).optional(),
+    blocks: z.array(z.any()).max(400),
+    seo_title: z.string().max(200).nullable().optional(),
+    seo_description: z.string().max(400).nullable().optional(),
+    canonical_url: z.string().max(500).nullable().optional(),
+    og_image_id: z.string().uuid().nullable().optional().or(z.literal("")),
+    noindex: z.boolean().optional(),
+    category_id: z.string().uuid().nullable().optional().or(z.literal("")),
+    featured_media_id: z.string().uuid().nullable().optional().or(z.literal("")),
+    tags: z.array(z.string().max(60)).max(20).optional(),
+    author_name: z.string().max(100).nullable().optional(),
+  });
 
 function cleanDraft(data: any): CmsDraftInput {
   return {
@@ -210,7 +214,7 @@ export const cmsGetPostAdmin = createServerFn({ method: "GET" })
 
 export const cmsSaveContent = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ input: draftSchema }).parse(d))
+  .validator((d: unknown) => z.object({ input: draftSchema() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     const input = cleanDraft(data.input);
@@ -233,7 +237,7 @@ export const cmsSaveContent = createServerFn({ method: "POST" })
 
 export const cmsValidateDraft = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ input: draftSchema }).parse(d))
+  .validator((d: unknown) => z.object({ input: draftSchema() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     return validateDraft(cleanDraft(data.input));
@@ -241,7 +245,7 @@ export const cmsValidateDraft = createServerFn({ method: "POST" })
 
 export const cmsSubmitForReview = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     return submitForReview(data.type, data.id, context.userId, context.cmsRole ?? null);
@@ -249,7 +253,7 @@ export const cmsSubmitForReview = createServerFn({ method: "POST" })
 
 export const cmsPublish = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     assertEditor(context);
@@ -261,7 +265,7 @@ export const cmsSchedule = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) =>
     z
-      .object({ type: entityType, id: z.string().uuid(), scheduledAt: z.string().min(1).max(40) })
+      .object({ type: entityType(), id: z.string().uuid(), scheduledAt: z.string().min(1).max(40) })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -273,7 +277,7 @@ export const cmsSchedule = createServerFn({ method: "POST" })
 
 export const cmsUnpublish = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     assertEditor(context);
@@ -282,7 +286,7 @@ export const cmsUnpublish = createServerFn({ method: "POST" })
 
 export const cmsDuplicate = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     assertEditor(context);
@@ -291,7 +295,7 @@ export const cmsDuplicate = createServerFn({ method: "POST" })
 
 export const cmsUsage = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     return contentUsage(data.type, data.id);
@@ -300,7 +304,7 @@ export const cmsUsage = createServerFn({ method: "GET" })
 export const cmsDeleteContent = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) =>
-    z.object({ type: entityType, id: z.string().uuid(), force: z.boolean().optional() }).parse(d),
+    z.object({ type: entityType(), id: z.string().uuid(), force: z.boolean().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
@@ -310,7 +314,7 @@ export const cmsDeleteContent = createServerFn({ method: "POST" })
 
 export const cmsListRevisions = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     return listRevisions(data.type, data.id);
@@ -319,7 +323,7 @@ export const cmsListRevisions = createServerFn({ method: "GET" })
 export const cmsRestoreRevision = createServerFn({ method: "POST" })
   .middleware([requireCustomAuth])
   .validator((d: unknown) =>
-    z.object({ type: entityType, id: z.string().uuid(), revisionId: z.string().uuid() }).parse(d),
+    z.object({ type: entityType(), id: z.string().uuid(), revisionId: z.string().uuid() }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
@@ -329,7 +333,7 @@ export const cmsRestoreRevision = createServerFn({ method: "POST" })
 
 export const cmsGetPreview = createServerFn({ method: "GET" })
   .middleware([requireCustomAuth])
-  .validator((d: unknown) => z.object({ type: entityType, id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ type: entityType(), id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertCmsUser(context);
     // Authors may only preview (and save) their own drafts; editors and admins
