@@ -127,6 +127,8 @@ const token = process.env.GITHUB_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY;
 const sha = process.env.GITHUB_SHA;
 if (token && repo && sha) {
+  const payload = JSON.stringify({ body });
+  let posted = false;
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/commits/${sha}/comments`, {
       method: "POST",
@@ -134,12 +136,38 @@ if (token && repo && sha) {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
         "Content-Type": "application/json",
+        // The GitHub API rejects requests without a User-Agent header.
+        "User-Agent": "remap-bank-ci",
         "X-GitHub-Api-Version": "2022-11-28",
       },
-      body: JSON.stringify({ body }),
+      body: payload,
     });
+    posted = res.ok;
     if (!res.ok) console.error(`[report] comment failed: ${res.status} ${await res.text()}`);
   } catch (e) {
-    console.error("[report] comment failed:", e?.message || e);
+    console.error("[report] comment request failed:", e?.message || e);
   }
+  if (!posted) {
+    // Fallback: the gh CLI sends its own User-Agent and reads the same token.
+    try {
+      const { execFileSync } = await import("node:child_process");
+      fs.writeFileSync(".ci/comment.json", payload);
+      execFileSync(
+        "gh",
+        [
+          "api",
+          "--method",
+          "POST",
+          `repos/${repo}/commits/${sha}/comments`,
+          "--input",
+          ".ci/comment.json",
+        ],
+        { stdio: "inherit", env: { ...process.env, GH_TOKEN: token } },
+      );
+      posted = true;
+    } catch (e) {
+      console.error("[report] gh fallback failed:", e?.message || e);
+    }
+  }
+  console.log(posted ? "[report] posted as a commit comment" : "[report] could not post a comment");
 }

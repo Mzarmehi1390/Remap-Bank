@@ -244,7 +244,7 @@ function ShopPage() {
                   )}
                 >
                   {items.map((p, i) => (
-                    <ProductCard key={p.id} product={p} index={i} />
+                    <ProductCard key={p.id} product={p} index={i} priority={i < 3} />
                   ))}
                 </div>
               )}

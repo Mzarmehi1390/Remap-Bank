@@ -11,10 +11,12 @@ export function ProductCard({
   product,
   className,
   index,
+  priority = false,
 }: {
   product: PublicProduct;
   className?: string;
   index?: number;
+  priority?: boolean;
 }) {
   const { add, has, wishlist, toggleWishlist } = useCart();
   const inCart = has(product.id);
@@ -41,7 +43,8 @@ export function ProductCard({
           <img
             src={product.image_url}
             alt={product.title}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
             className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
           />
         ) : (
