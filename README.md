@@ -97,9 +97,8 @@ everything needed to run the app itself:
 - Lighthouse (mobile) on the main pages via `scripts/lighthouse-audit.mjs`, with
   minimum scores for performance (0.70), accessibility (0.95), best practices
   (0.95) and SEO (0.95); override them with `LH_MIN_*` environment variables;
-- the results are written to the job summary, posted as a commit comment
-  (`scripts/ci-report.mjs`) and published to the orphan `ci-report` branch
-  (`report.md`), so the outcome of every run can be read without signing in.
+- the results are written to the job summary and posted as a commit comment
+  (`scripts/ci-report.mjs`).
 
 ### Performance and SEO notes
 
