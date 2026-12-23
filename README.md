@@ -135,9 +135,11 @@ everything needed to run the app itself:
   requested or evaluated before the first paint. Its only static import is the
   stylesheet, which keeps the CSS in the entry chunk so `inlineCss` still
   finds it.
-- `/cart` renders its page header (`<h1>سبد خرید`) in the server HTML; the cart
-  body waits for the localStorage/account read, so without the header the
-  largest contentful paint was the content that only appears after hydration.
+- `/cart` renders its page header and — when the `br_cart` cookie (mirrored by
+  `CartProvider` from the cart's line count, read by `getCartHint`) says the
+  cart is empty — the empty-cart card in the server HTML. The rest of the body
+  waits for the localStorage/account read, so without this the largest
+  contentful paint was content that only appears after hydration.
 - `vite.config.ts` groups the modules the client entry loads statically into a
   single `initial` chunk (`rolldownOptions.output.codeSplitting.groups` with the
   `$initial` tag); the entry imports one chunk instead of ~20 small ones, which

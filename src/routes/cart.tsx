@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/auth-context";
+import { getCartHint } from "@/lib/cart.functions";
 import { formatToman, toFa } from "@/lib/format";
 
 export const Route = createFileRoute("/cart")({
@@ -18,19 +19,44 @@ export const Route = createFileRoute("/cart")({
       { property: "og:description", content: "بررسی و نهایی‌سازی سفارش فایل‌های ایسیو." },
     ],
   }),
+  // The server cannot read the cart; this reads the `br_cart` cookie hint (see
+  // CartProvider) so an empty cart can be rendered in the SSR HTML.
+  loader: () => getCartHint(),
   component: CartPage,
 });
+
+function EmptyCart() {
+  return (
+    <div className="flex justify-center py-8">
+      <div className="card-tech w-full max-w-lg p-10 text-center">
+        <span className="eyebrow">Order sheet / 00</span>
+        <ShoppingCart className="mx-auto mt-4 size-10 text-primary" strokeWidth={1.4} />
+        <h2 className="mt-4 font-display text-2xl font-bold">سبد خرید شما خالی است</h2>
+        <p className="mt-2 text-sm leading-7 text-muted-foreground">
+          از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
+        </p>
+        <Button asChild className="mt-6 rounded-none">
+          <Link to="/shop" search={{}}>
+            رفتن به فروشگاه <ArrowLeft />
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function CartPage() {
   const { lines, products, ready, loadingProducts, subtotal, setQuantity, remove, clear, count } =
     useCart();
   const { user } = useAuth();
+  // 0 when the server knows the cart is empty, 1 when it may have lines.
+  const hint = Route.useLoaderData();
 
   return (
     <div className="container-x py-8">
-      {/* The header is in the server HTML (the cart body below waits for the
-          storage/account read), so the page paints content and its LCP on the
-          first frame instead of after hydration. */}
+      {/* The header, and the empty-cart card for an empty cart, are in the
+          server HTML (the rest of the body waits for the storage/account
+          read), so the page paints content and its LCP on the first frame. */}
       <div className="mb-6 flex items-end justify-between border-b-2 border-ink pb-4">
         <div>
           <div className="eyebrow flex items-center gap-3">
@@ -50,25 +76,15 @@ function CartPage() {
       </div>
 
       {!ready ? (
-        <div className="space-y-3">
-          <Skeleton className="h-28 w-full rounded-none" />
-        </div>
-      ) : lines.length === 0 ? (
-        <div className="flex justify-center py-8">
-          <div className="card-tech w-full max-w-lg p-10 text-center">
-            <span className="eyebrow">Order sheet / 00</span>
-            <ShoppingCart className="mx-auto mt-4 size-10 text-primary" strokeWidth={1.4} />
-            <h2 className="mt-4 font-display text-2xl font-bold">سبد خرید شما خالی است</h2>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">
-              از فروشگاه، فایل موردنظر ایسیو خود را انتخاب کنید.
-            </p>
-            <Button asChild className="mt-6 rounded-none">
-              <Link to="/shop" search={{}}>
-                رفتن به فروشگاه <ArrowLeft />
-              </Link>
-            </Button>
+        hint === 1 ? (
+          <div className="space-y-3">
+            <Skeleton className="h-28 w-full rounded-none" />
           </div>
-        </div>
+        ) : (
+          <EmptyCart />
+        )
+      ) : lines.length === 0 ? (
+        <EmptyCart />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">

@@ -25,6 +25,9 @@ import {
 
 export type CartLine = { productId: string; quantity: number };
 const LS_KEY = "br_cart_v1";
+// Mirrors "the cart is empty / has lines" for /cart's server render, which
+// cannot read localStorage (see getCartHint in cart.functions.ts).
+const CART_HINT_COOKIE = "br_cart";
 
 type CartState = {
   lines: CartLine[];
@@ -114,6 +117,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     })();
   }, [user, authLoading]);
+
+  // Keep the cookie hint in step with the cart so /cart's server HTML can show
+  // the empty-cart card (LCP on the first paint) instead of a skeleton.
+  useEffect(() => {
+    if (!ready) return;
+    document.cookie = `${CART_HINT_COOKIE}=${lines.length ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+  }, [lines, ready]);
 
   const ids = useMemo(() => lines.map((l) => l.productId).sort(), [lines]);
   const productsQuery = useQuery({
