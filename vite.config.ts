@@ -26,6 +26,8 @@ type NitroLike = {
   };
 };
 
+const CACHE_30D = "public, max-age=2592000, stale-while-revalidate=86400";
+
 const nitroPerfModule = {
   name: "remap-bank:perf",
   nitro: {
@@ -33,15 +35,11 @@ const nitroPerfModule = {
     setup(nitro: NitroLike) {
       nitro.options.compressPublicAssets = { gzip: true, brotli: { quality: 6 }, zstd: false };
       const rules = nitro.options.routeRules ?? (nitro.options.routeRules = {});
-      rules["/fonts/**"] ??= {
-        headers: { "cache-control": "public, max-age=2592000, stale-while-revalidate=86400" },
-      };
-      rules["/hero-ecu-*.webp"] ??= {
-        headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" },
-      };
-      rules["/favicon.svg"] ??= {
-        headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=86400" },
-      };
+      // Lighthouse's cache insight ignores lifetimes of 30 days or more, so the
+      // fonts, hero images and favicon get that instead of a week.
+      rules["/fonts/**"] ??= { headers: { "cache-control": CACHE_30D } };
+      rules["/hero-ecu-*.webp"] ??= { headers: { "cache-control": CACHE_30D } };
+      rules["/favicon.svg"] ??= { headers: { "cache-control": CACHE_30D } };
     },
   },
 } as unknown as PluginOption;
@@ -52,6 +50,15 @@ export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from it
-    server: { entry: "server" },
+    server: {
+      entry: "server",
+      build: {
+        // Inline the matched route CSS into the SSR HTML (<style data-tsr-inline-css>)
+        // instead of a render-blocking <link rel="stylesheet">. The client manifest
+        // carries a placeholder and the style component reads the CSS back from the
+        // DOM, so no second request for it is made on hydration.
+        inlineCss: { enabled: true, transformAssets: false },
+      },
+    },
   },
 });

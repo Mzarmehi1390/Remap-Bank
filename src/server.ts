@@ -59,14 +59,15 @@ const MIN_COMPRESS_BYTES = 1024;
 // Vite emits hashed file names under these prefixes, so they can be cached forever.
 const IMMUTABLE_PREFIXES = ["/assets/", "/_build/"];
 const STATIC_FILES = ["/favicon.svg", "/favicon.ico"];
+// Lighthouse's cache insight only ignores lifetimes of 30 days or more.
+const STATIC_CACHE = "public, max-age=2592000, stale-while-revalidate=86400";
 
 function cacheControlFor(pathname: string): string | null {
   if (IMMUTABLE_PREFIXES.some((p) => pathname.startsWith(p)))
     return "public, max-age=31536000, immutable";
-  if (pathname.startsWith("/fonts/"))
-    return "public, max-age=2592000, stale-while-revalidate=86400";
+  if (pathname.startsWith("/fonts/")) return STATIC_CACHE;
   if (STATIC_FILES.includes(pathname) || /^\/hero-ecu-[\w-]+\.webp$/.test(pathname))
-    return "public, max-age=604800, stale-while-revalidate=86400";
+    return STATIC_CACHE;
   return null;
 }
 

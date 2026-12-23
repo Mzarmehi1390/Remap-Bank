@@ -108,8 +108,14 @@ everything needed to run the app itself:
   with `Cache-Control: public, max-age=31536000, immutable`. Nitro serves the
   build output itself, so `vite.config.ts` carries a small Nitro module that
   enables `compressPublicAssets` (precompressed `.gz`/`.br` variants served by
-  Nitro's static handler) and adds caching for `/fonts/`, the hero images and the
-  favicon.
+  Nitro's static handler) and adds a 30-day cache to `/fonts/`, the hero images
+  and the favicon (Lighthouse ignores cache lifetimes of 30 days or more).
+- The storefront CSS is imported as a module in `src/routes/__root.tsx`, so it is
+  part of the build manifest. `tanstackStart.server.build.inlineCss` (enabled in
+  `vite.config.ts`) inlines it into the SSR HTML (`<style data-tsr-inline-css>`)
+  instead of a render-blocking `<link rel="stylesheet">`; the client manifest
+  carries a placeholder and reads the CSS back from the DOM, so hydration does
+  not download it a second time.
 - Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
   subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
   Google Fonts under the SIL Open Font License, and `src/styles.css` declares

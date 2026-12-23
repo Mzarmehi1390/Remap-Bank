@@ -241,6 +241,16 @@ await check("HTML is compressed (br/gzip) with correct headers", async () => {
   return "br/gzip";
 });
 
+await check("CSS is inlined in the HTML (no render-blocking stylesheet)", async () => {
+  const html = await (await get("/")).text();
+  if (!html.includes("data-tsr-inline-css")) throw new Error("inline CSS style tag missing");
+  if (/<link[^>]+rel="stylesheet"/.test(html))
+    throw new Error("render-blocking stylesheet link still present");
+  if (/<link[^>]+rel="preload"[^>]+as="style"/.test(html))
+    throw new Error("stylesheet preload still requested");
+  return "";
+});
+
 await check("Fonts are self-hosted with long cache and correct MIME", async () => {
   const bad = [];
   const files = [

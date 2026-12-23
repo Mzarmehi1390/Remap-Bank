@@ -25,6 +25,83 @@ function icon(v) {
   return v === "cancelled" ? "cancelled" : "FAIL";
 }
 
+function fmtKiB(n) {
+  return `${Math.round(n / 1024)} KiB`;
+}
+
+function sourceText(source) {
+  if (!source || typeof source !== "object") return "";
+  if (source.type === "source-location" && typeof source.url === "string") {
+    const url = source.url.replace(/^https?:\/\/[^/]+/, "");
+    return `${url}:${source.line ?? 0}:${source.column ?? 0}`;
+  }
+  return "";
+}
+
+function itemText(it) {
+  if (!it || typeof it !== "object") return String(it);
+  const parts = [];
+  if (typeof it.url === "string") parts.push(it.url.replace(/^https?:\/\/[^/]+/, ""));
+  const src = sourceText(it.source);
+  if (src) parts.push(src);
+  if (it.node) {
+    const node = it.node.selector || it.node.snippet || "";
+    if (node) parts.push(`node ${node}`.slice(0, 140));
+  }
+  if (it.cacheLifetimeMs != null)
+    parts.push(`ttl ${Math.round(it.cacheLifetimeMs / 86400000)}d`);
+  if (it.totalBytes != null) parts.push(`total ${fmtKiB(it.totalBytes)}`);
+  if (it.wastedBytes != null) parts.push(`wasted ${fmtKiB(it.wastedBytes)}`);
+  if (it.wastedMs != null) parts.push(`${Math.round(it.wastedMs)} ms`);
+  if (it.reflowTime != null) parts.push(`reflow ${Math.round(it.reflowTime * 10) / 10} ms`);
+  return parts.length ? parts.join(" · ") : JSON.stringify(it).slice(0, 180);
+}
+
+// Reads the saved Lighthouse reports and lists, for every failing audit that
+// carries details, which URLs, images, scripts or source locations they are
+// about (so the next fix does not have to guess from the audit title).
+function lighthouseDetails(lh) {
+  const dir = ".ci/lighthouse";
+  if (!fs.existsSync(dir)) return [];
+  const byId = new Map();
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+    const r = readJson(`${dir}/${file}`);
+    if (!r || !r.audits) continue;
+    const page = (r.finalDisplayedUrl || r.requestedUrl || "").replace(lh.base || "", "") || "/";
+    for (const [id, audit] of Object.entries(r.audits)) {
+      if (!audit || audit.score == null || audit.score >= 0.9) continue;
+      if (["notApplicable", "informative", "manual"].includes(audit.scoreDisplayMode)) continue;
+      const d = audit.details;
+      if (!d) continue;
+      const rows = [];
+      const items = Array.isArray(d.items) ? d.items : [];
+      for (const item of items) {
+        // Some insights wrap a sub-table (forced reflow lists a row per source).
+        if (item && Array.isArray(item.items)) {
+          for (const row of item.items.slice(0, 3)) rows.push(itemText(row));
+        } else {
+          rows.push(itemText(item));
+        }
+      }
+      if (rows.length === 0) rows.push(JSON.stringify(d).slice(0, 200));
+      let entry = byId.get(id);
+      if (!entry) {
+        entry = { title: audit.title, pages: new Set(), rows: new Set() };
+        byId.set(id, entry);
+      }
+      entry.pages.add(page);
+      for (const row of rows) if (entry.rows.size < 6) entry.rows.add(row);
+    }
+  }
+  const out = [];
+  for (const [id, e] of byId) {
+    out.push(`- [${id}] ${e.title} (${[...e.pages].slice(0, 4).join(", ")})`);
+    for (const row of e.rows) out.push(`  - ${row}`);
+    if (out.length > 70) break;
+  }
+  return out;
+}
+
 const lines = [];
 lines.push("## CI report");
 lines.push("");
@@ -83,6 +160,8 @@ if (lh) {
       );
     }
   }
+  const details = lighthouseDetails(lh);
+  if (details.length) lines.push("", "Performance audit details:", ...details);
   if (lh.failures?.length) {
     lines.push("", "Below threshold:", ...lh.failures.map((f) => `- ${f}`));
   }
