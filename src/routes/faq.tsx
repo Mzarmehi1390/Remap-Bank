@@ -19,7 +19,26 @@ export const Route = createFileRoute("/faq")({
       { property: "og:title", content: "سوالات متداول | بانک ریمپ" },
       { property: "og:description", content: "پاسخ پرسش‌های رایج خرید و دانلود." },
     ],
-    links: [{ rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/faq` }],
+    links: [
+      { rel: "canonical", href: `${siteBaseUrlFromMatches(matches)}/faq` },
+      // The accordion questions use the semibold display font (Persian text plus
+      // Latin punctuation like "!"); preload those two slices so the questions
+      // are preloads instead of render-critical font requests.
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+        href: "/fonts/plex-arabic-600.woff2",
+      },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+        href: "/fonts/plex-latin-600.woff2",
+      },
+    ],
   }),
   loader: () => getFaqs(),
   errorComponent: () => (
@@ -49,7 +68,9 @@ function FaqPage() {
         </div>
       </div>
       <div className="lg:col-span-8">
-        <h2 className="sr-only">پرسش‌های متداول</h2>
+        {/* Bold so this hidden heading uses the (preloaded) bold display font
+            instead of pulling the regular 400 slices on first paint. */}
+        <h2 className="sr-only font-bold">پرسش‌های متداول</h2>
         {faqs.length === 0 ? (
           <p className="text-sm text-muted-foreground">هنوز سوالی ثبت نشده است.</p>
         ) : (
