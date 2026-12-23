@@ -125,11 +125,6 @@ everything needed to run the app itself:
 - `scrollRestoration` in `src/router.tsx` only resets the scroll after a
   client-side navigation; a fresh page load is already at the top and skipping
   that `scrollTo(0, 0)` avoids a forced reflow right after hydration.
-- `src/client.tsx` is TanStack Start's client entry (it picks `src/client.tsx`
-  before its bundled default entry). It waits for the first paint — two
-  animation frames — before importing React, react-dom and `StartClient` and
-  calling `hydrateRoot`, so the server HTML is on screen before the framework
-  code runs (a 2.5 s timeout covers background tabs where frames do not fire).
 - Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
   subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
   Google Fonts under the SIL Open Font License, and `src/styles.css` declares
