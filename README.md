@@ -128,8 +128,10 @@ everything needed to run the app itself:
 - `vite.config.ts` groups the modules the client entry loads statically into a
   single `initial` chunk (`rolldownOptions.output.codeSplitting.groups` with the
   `$initial` tag); the entry imports one chunk instead of ~20 small ones, which
-  removes request waves before the first paint on HTTP/1.1 and shrinks the
-  module-preload list in the HTML. Lazy route chunks keep their own chunks.
+  removed ~25 requests and lifted Performance from 79–87 to 85–92. Lazy route
+  chunks keep their own chunks. Client source maps are emitted too, because the
+  merged chunk is above Lighthouse's 500 KiB `valid-source-maps` threshold and
+  the maps name the original sources in unused-JavaScript reports.
 - The home page preloads its hero image (`links` in `src/routes/index.tsx`), so
   the LCP request starts as soon as the head is read instead of after the
   inlined stylesheet has been scanned and the body parsed.

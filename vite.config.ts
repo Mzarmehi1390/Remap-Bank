@@ -51,6 +51,10 @@ const nitroPerfModule = {
 // `initial` chunk for the `$initial` modules (everything reachable statically
 // from an entry, lazy routes keep their own chunks) leaves the entry importing
 // a single chunk instead.
+//
+// Source maps are emitted for the client: the merged chunk is above Lighthouse's
+// 500 KiB threshold for `valid-source-maps`, and the maps also let Lighthouse
+// (and the error stack traces) name the original sources.
 const initialChunkPlugin = {
   name: "remap-bank:initial-chunk",
   config() {
@@ -58,8 +62,10 @@ const initialChunkPlugin = {
       environments: {
         client: {
           build: {
+            sourcemap: true,
             rolldownOptions: {
               output: {
+                sourcemap: true,
                 codeSplitting: {
                   groups: [{ name: "initial", tags: ["$initial"] }],
                 },
