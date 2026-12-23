@@ -110,13 +110,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // The stylesheet link comes from the build manifest (see the ../styles.css
       // import above); with `inlineCss` the CSS is inlined in the HTML instead.
       // Fonts are self-hosted from /public/fonts (see the @font-face rules in styles.css);
-      // the three files that paint the first screen are preloaded so text never waits or moves.
+      // every font the first screen uses (Arabic body/display and the Latin
+      // display/mono slices) is preloaded so text never waits and the requests
+      // are preloads rather than render-critical font requests.
       {
         rel: "preload",
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",
         href: "/fonts/plex-arabic-700.woff2",
+      },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+        href: "/fonts/plex-latin-700.woff2",
       },
       {
         rel: "preload",
@@ -131,6 +140,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: "font/woff2",
         crossOrigin: "anonymous",
         href: "/fonts/vazirmatn-latin.woff2",
+      },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+        href: "/fonts/mono-latin.woff2",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/favicon.svg" },
@@ -182,7 +198,11 @@ function RootComponent() {
       <AuthProvider>
         <CartProvider>
           <SiteChrome />
-          <Toaster position="bottom-left" dir="rtl" richColors closeButton />
+          {/* The toaster only matters when a toast is shown; hydrate it on idle
+              instead of keeping it on the startup path. */}
+          <Hydrate when={idle()}>
+            <Toaster position="bottom-left" dir="rtl" richColors closeButton />
+          </Hydrate>
         </CartProvider>
       </AuthProvider>
     </QueryClientProvider>

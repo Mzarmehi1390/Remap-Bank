@@ -126,7 +126,7 @@ function lighthouseDetails(lh) {
           const chains = item && item.value && item.value.chains;
           if (!chains) continue;
           for (const node of Object.values(chains)) {
-            if (trees.length < 2) trees.push(networkTreeText(node, 0));
+            if (trees.length < 4) trees.push(networkTreeText(node, 0));
           }
         }
         if (trees.length) {
