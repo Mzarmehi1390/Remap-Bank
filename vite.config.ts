@@ -44,17 +44,17 @@ const nitroPerfModule = {
   },
 } as unknown as PluginOption;
 
-// Rolldown puts every module the client entry imports statically (React, the
-// router, TanStack Start/Query, the route configs, zod, the shared helpers)
-// into ~20 small chunks, and the HTML module-preloads each of them. On HTTP/1.1
-// (six connections) those extra requests sit in front of the first paint. One
-// `initial` chunk for the `$initial` modules (everything reachable statically
-// from an entry, lazy routes keep their own chunks) leaves the entry importing
-// a single chunk instead.
+// `$initial` modules (everything reachable statically from an entry; lazy routes
+// keep their own chunks) go into one `initial` chunk instead of ~20 small
+// chunks, so the HTML module-preloads one file rather than each of them. The
+// client entry (src/client.tsx) imports React, react-dom and StartClient
+// dynamically after the first paint, so the group has little to collect today;
+// it keeps the preload list short if the entry gets a static import again.
 //
-// Source maps are emitted for the client: the merged chunk is above Lighthouse's
-// 500 KiB threshold for `valid-source-maps`, and the maps also let Lighthouse
-// (and the error stack traces) name the original sources.
+// Source maps are emitted for the client: a chunk above Lighthouse's 500 KiB
+// threshold for `valid-source-maps` (React DOM alone is close to it) needs a
+// map, and the maps also let Lighthouse (and the error stack traces) name the
+// original sources.
 const initialChunkPlugin = {
   name: "remap-bank:initial-chunk",
   config() {

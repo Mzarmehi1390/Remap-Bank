@@ -198,7 +198,7 @@ function diagnostics(lh) {
       for (const q of http.slice(0, 24)) {
         const path = String(q.url).replace(/^https?:\/\/[^/]+/, "");
         out.push(
-          `    - ${path} ${q.resourceType ?? ""} ${fmtKiB(q.transferSize ?? 0)} @${Math.round(q.networkRequestTime ?? 0)}-${Math.round(q.networkEndTime ?? 0)}ms ${q.statusCode ?? ""}`,
+          `    - ${path} ${q.resourceType ?? ""} ${fmtKiB(q.transferSize ?? 0)} @${Math.round(q.networkRequestTime ?? 0)}-${Math.round(q.networkEndTime ?? 0)}ms ${q.statusCode ?? ""}${q.priority ? ` priority ${q.priority}` : ""}`,
         );
       }
     }

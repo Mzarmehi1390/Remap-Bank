@@ -11,10 +11,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
-// Side-effect import: the stylesheet is part of the client build's manifest, so
-// TanStack Start emits it in the head. In a production build `inlineCss` (see
-// vite.config.ts) puts the CSS itself in the SSR HTML instead of a link.
-import "../styles.css";
+// The stylesheet itself is imported by the client entry (src/client.tsx), so
+// the client manifest gives it to the root route; in a production build
+// `inlineCss` (see vite.config.ts) puts the CSS into the SSR HTML instead of
+// emitting a link.
 import { AuthProvider } from "@/lib/auth-context";
 import { Hydrate } from "@tanstack/react-start";
 import { idle } from "@tanstack/react-start/hydration";
@@ -107,8 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#f2efe6" },
     ],
     links: [
-      // The stylesheet link comes from the build manifest (see the ../styles.css
-      // import above); with `inlineCss` the CSS is inlined in the HTML instead.
+      // The stylesheet comes from the build manifest (the client entry,
+      // src/client.tsx, imports it); with `inlineCss` the CSS is inlined in
+      // the SSR HTML instead of a stylesheet link.
       // Fonts are self-hosted from /public/fonts (see the @font-face rules in styles.css);
       // every font the first screen uses (Arabic body/display and the Latin
       // display/mono slices) is preloaded so text never waits and the requests

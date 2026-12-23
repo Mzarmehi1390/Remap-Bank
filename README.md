@@ -110,12 +110,13 @@ everything needed to run the app itself:
   enables `compressPublicAssets` (precompressed `.gz`/`.br` variants served by
   Nitro's static handler) and adds a 30-day cache to `/fonts/`, the hero images
   and the favicon (Lighthouse ignores cache lifetimes of 30 days or more).
-- The storefront CSS is imported as a module in `src/routes/__root.tsx`, so it is
-  part of the build manifest. `tanstackStart.server.build.inlineCss` (enabled in
-  `vite.config.ts`) inlines it into the SSR HTML (`<style data-tsr-inline-css>`)
-  instead of a render-blocking `<link rel="stylesheet">`; the client manifest
-  carries a placeholder and reads the CSS back from the DOM, so hydration does
-  not download it a second time.
+- The storefront CSS is imported by the client entry (`src/client.tsx`), so the
+  entry chunk carries it and the client manifest gives it to the root route.
+  `tanstackStart.server.build.inlineCss` (enabled in `vite.config.ts`) inlines
+  it into the SSR HTML (`<style data-tsr-inline-css>`) instead of a
+  render-blocking `<link rel="stylesheet">`; the client manifest carries a
+  placeholder and reads the CSS back from the DOM, so hydration does not
+  download it a second time.
 - Labels stay legible on phones: the `eyebrow` utility is 0.75rem and an
   unlayered rule in `src/styles.css` lifts the `text-[9px]`/`text-[10px]`/
   `text-[11px]` labels (and the hero schematic's SVG text) to 12px, which keeps
@@ -125,6 +126,13 @@ everything needed to run the app itself:
 - `scrollRestoration` in `src/router.tsx` only resets the scroll after a
   client-side navigation; a fresh page load is already at the top and skipping
   that `scrollTo(0, 0)` avoids a forced reflow right after hydration.
+- `src/client.tsx` is TanStack Start's client entry (it picks `src/client.tsx`
+  before its bundled default entry). It waits for the first paint — two
+  animation frames — before importing React, react-dom and `StartClient` and
+  calling `hydrateRoot`, so the server HTML is on screen before the framework
+  code runs (a 2.5 s timeout covers background tabs where frames do not fire).
+  Its only static import is the stylesheet, which keeps the CSS in the entry
+  chunk so `inlineCss` still finds it.
 - `vite.config.ts` groups the modules the client entry loads statically into a
   single `initial` chunk (`rolldownOptions.output.codeSplitting.groups` with the
   `$initial` tag); the entry imports one chunk instead of ~20 small ones, which
