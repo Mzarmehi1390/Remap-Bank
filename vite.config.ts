@@ -15,12 +15,22 @@ const previewHost = process.env["PREVIEW_HOSTNAME"];
 // Cache-Control and were sent uncompressed. This enables build-time precompressed
 // variants (.gz / .br) and adds cache headers for the fonts, favicon and hero
 // images. The `/assets/**` rule (immutable, one year) is added by Nitro itself.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type NitroLike = {
+  options: {
+    compressPublicAssets?: {
+      gzip?: boolean;
+      brotli?: boolean | { quality: number };
+      zstd?: boolean;
+    };
+    routeRules?: Record<string, { headers?: Record<string, string> }>;
+  };
+};
+
 const nitroPerfModule = {
   name: "remap-bank:perf",
   nitro: {
     name: "remap-bank:perf",
-    setup(nitro: any) {
+    setup(nitro: NitroLike) {
       nitro.options.compressPublicAssets = { gzip: true, brotli: { quality: 6 }, zstd: false };
       const rules = nitro.options.routeRules ?? (nitro.options.routeRules = {});
       rules["/fonts/**"] ??= {

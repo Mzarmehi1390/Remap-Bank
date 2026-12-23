@@ -37,7 +37,11 @@ async function databaseReady(): Promise<boolean> {
   }
 }
 const HAS_DB = await databaseReady();
-const dbTest = test.skipIf(!HAS_DB);
+// bun:test's typings do not declare `test.skipIf`, so register the database
+// tests only when a migrated database is reachable.
+const dbTest = (label: string, fn: () => void | Promise<void>) => {
+  if (HAS_DB) test(label, fn);
+};
 
 const suffix = Date.now().toString(36);
 const emails = {
