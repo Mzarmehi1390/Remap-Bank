@@ -133,7 +133,7 @@ function ContactPage() {
 
         <aside className="ink-panel h-fit p-6 lg:col-span-5">
           <div className="flex items-center gap-3 border-b border-paper/15 pb-3">
-            <span className="font-mono text-xs font-semibold text-primary">02</span>
+            <span className="font-mono text-xs font-semibold text-paper">02</span>
             <h2 className="font-display text-lg font-bold">راه‌های ارتباطی</h2>
           </div>
           <ul className="mt-5 space-y-4 text-sm">
@@ -166,7 +166,7 @@ function ContactPage() {
             )}
             {store.instagram && (
               <li className="flex items-center gap-3 border-b border-paper/10 pb-4">
-                <span className="grid size-4 place-items-center font-mono text-xs text-primary">
+                <span className="grid size-4 place-items-center font-mono text-xs text-paper">
                   IG
                 </span>
                 <span className="text-paper/60">اینستاگرام</span>

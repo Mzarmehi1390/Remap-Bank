@@ -110,6 +110,12 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: node scripts/lighthouse-audit.mjs 2>&1 | tee .ci/lighthouse.txt
+      - name: Bundle summary
+        if: always()
+        run: |
+          if [ -d .output/public ]; then
+            find .output/public \( -name "*.js" -o -name "*.css" \) -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -20 > .ci/bundle.txt || true
+          fi
       - name: Collect CI report
         if: always()
         env:

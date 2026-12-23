@@ -49,6 +49,7 @@ function FaqPage() {
         </div>
       </div>
       <div className="lg:col-span-8">
+        <h2 className="sr-only">پرسش‌های متداول</h2>
         {faqs.length === 0 ? (
           <p className="text-sm text-muted-foreground">هنوز سوالی ثبت نشده است.</p>
         ) : (

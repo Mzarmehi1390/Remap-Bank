@@ -95,10 +95,25 @@ everything needed to run the app itself:
   checks every public route family, security headers, auth guards on the API
   routes, file-serving traversal protection, 404s, `robots.txt` and `sitemap.xml`;
 - Lighthouse (mobile) on the main pages via `scripts/lighthouse-audit.mjs`, with
-  minimum scores for performance (0.6), accessibility (0.9), best practices (0.9)
-  and SEO (0.9); override them with `LH_MIN_*` environment variables;
-- the results are written to the job summary and posted as a commit comment
-  (`scripts/ci-report.mjs`).
+  minimum scores for performance (0.70), accessibility (0.95), best practices
+  (0.95) and SEO (0.95); override them with `LH_MIN_*` environment variables;
+- the results are written to the job summary, posted as a commit comment
+  (`scripts/ci-report.mjs`) and published to the orphan `ci-report` branch
+  (`report.md`), so the outcome of every run can be read without signing in.
+
+### Performance and SEO notes
+
+- Text responses (HTML, JSON, JS, CSS, XML) are compressed with brotli or gzip in
+  `src/server.ts`; hashed build assets under `/assets/` and `/_build/` are served
+  with `Cache-Control: public, max-age=31536000, immutable`, `/fonts/` and the
+  hero images with a week to a month of caching.
+- Fonts are self-hosted: the woff2 files in `public/fonts/` (Arabic and Latin
+  subsets of Vazirmatn, IBM Plex Sans Arabic and JetBrains Mono) come from
+  Google Fonts under the SIL Open Font License, and `src/styles.css` declares
+  them with `@font-face`. No request is made to `fonts.googleapis.com` or
+  `fonts.gstatic.com` when rendering a page.
+- `/cart` stays indexable; `robots.txt` only closes `/admin`, `/account` and
+  `/preview` (plus any paths added in the CMS SEO settings).
 
 ## Development
 

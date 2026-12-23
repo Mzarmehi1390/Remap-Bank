@@ -1,5 +1,6 @@
 import "./lib/error-capture";
 
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -44,7 +45,32 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-function withSecurityHeaders(response: Response, request: Request): Response {
+// Text responses worth compressing (images, downloads and archives are already compressed).
+const COMPRESSIBLE_TYPES = [
+  "text/",
+  "application/json",
+  "application/javascript",
+  "application/xml",
+  "application/xhtml+xml",
+  "image/svg+xml",
+];
+const MIN_COMPRESS_BYTES = 1024;
+
+// Vite emits hashed file names under these prefixes, so they can be cached forever.
+const IMMUTABLE_PREFIXES = ["/assets/", "/_build/"];
+const STATIC_FILES = ["/favicon.svg", "/favicon.ico"];
+
+function cacheControlFor(pathname: string): string | null {
+  if (IMMUTABLE_PREFIXES.some((p) => pathname.startsWith(p)))
+    return "public, max-age=31536000, immutable";
+  if (pathname.startsWith("/fonts/"))
+    return "public, max-age=2592000, stale-while-revalidate=86400";
+  if (STATIC_FILES.includes(pathname) || /^\/hero-ecu-[\w-]+\.webp$/.test(pathname))
+    return "public, max-age=604800, stale-while-revalidate=86400";
+  return null;
+}
+
+function responseHeaders(response: Response, request: Request): Headers {
   const headers = new Headers(response.headers);
   if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
   if (!headers.has("X-Frame-Options")) headers.set("X-Frame-Options", "SAMEORIGIN");
@@ -58,7 +84,61 @@ function withSecurityHeaders(response: Response, request: Request): Response {
     request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.replace(":", "");
   if (proto === "https" && !headers.has("Strict-Transport-Security"))
     headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
-  return new Response(response.body, {
+  if (!headers.has("Cache-Control")) {
+    const cache = cacheControlFor(new URL(request.url).pathname);
+    if (cache) headers.set("Cache-Control", cache);
+  }
+  return headers;
+}
+
+function acceptedEncoding(header: string): "br" | "gzip" | null {
+  const value = header.toLowerCase();
+  if (/(^|,)\s*br\s*(;|,|$)/.test(value)) return "br";
+  if (/(^|,)\s*gzip\s*(;|,|$)/.test(value)) return "gzip";
+  return null;
+}
+
+// Compresses text responses (brotli or gzip) and adds the security and cache
+// headers. Without this, HTML, JS, CSS and JSON were sent to the browser
+// uncompressed, which dominated the mobile Lighthouse timings.
+async function finalizeResponse(response: Response, request: Request): Promise<Response> {
+  const headers = responseHeaders(response, request);
+  const contentType = (headers.get("content-type") ?? "").toLowerCase();
+  const encoding = acceptedEncoding(request.headers.get("accept-encoding") ?? "");
+  if (
+    encoding === null ||
+    response.body === null ||
+    request.method === "HEAD" ||
+    response.status === 204 ||
+    response.status === 304 ||
+    headers.has("content-encoding") ||
+    !COMPRESSIBLE_TYPES.some((t) => contentType.includes(t))
+  ) {
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+
+  const raw = new Uint8Array(await response.arrayBuffer());
+  if (raw.byteLength < MIN_COMPRESS_BYTES) {
+    return new Response(raw, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+  const body =
+    encoding === "br"
+      ? brotliCompressSync(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } })
+      : gzipSync(raw, { level: 6 });
+  headers.set("Content-Encoding", encoding);
+  headers.set("Content-Length", String(body.byteLength));
+  headers.delete("etag");
+  const vary = headers.get("Vary");
+  headers.set("Vary", vary ? `${vary}, Accept-Encoding` : "Accept-Encoding");
+  return new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -79,10 +159,10 @@ export default {
           `[error] ${request.method} ${new URL(request.url).pathname} ${response.status} ${ms}ms`,
         );
       const normalized = await normalizeCatastrophicSsrResponse(response);
-      return withSecurityHeaders(normalized, request);
+      return await finalizeResponse(normalized, request);
     } catch (error) {
       console.error(error);
-      return withSecurityHeaders(
+      return await finalizeResponse(
         new Response(renderErrorPage(), {
           status: 500,
           headers: { "content-type": "text/html; charset=utf-8" },

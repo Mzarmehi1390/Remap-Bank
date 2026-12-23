@@ -120,6 +120,18 @@ if (OUTCOMES.smoke && OUTCOMES.smoke !== "success" && fs.existsSync(".ci/server.
   lines.push("", "Server log (last lines):", "```", tail.slice(-4000), "```");
 }
 
+if (fs.existsSync(".ci/bundle.txt")) {
+  const sizes = logTail(".ci/bundle.txt", 20, 3000)
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const m = line.match(/^(\d+)\s+(.*)$/);
+      return m ? `- ${Math.round(Number(m[1]) / 1024)} KiB — ${m[2]}` : null;
+    })
+    .filter(Boolean);
+  if (sizes.length) lines.push("", "Largest client assets (uncompressed):", ...sizes);
+}
+
 const body = lines.join("\n").slice(0, 60_000);
 console.log(body);
 try {

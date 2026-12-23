@@ -119,7 +119,7 @@ function AdminCmsSeo() {
             اجازه ایندکس کل سایت
             <span className="block text-xs leading-6 text-muted-foreground">
               با خاموش کردن این گزینه، robots.txt کل سایت را از موتورهای جستجو می‌بندد (Disallow:
-              /). بخش‌های /admin، /account، /cart، /checkout و /preview همیشه بسته هستند.
+              /). بخش‌های /admin، /account و /preview همیشه بسته هستند.
             </span>
           </span>
           <Switch checked={index} onCheckedChange={setIndex} aria-label="اجازه ایندکس کل سایت" />

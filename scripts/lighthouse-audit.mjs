@@ -15,10 +15,10 @@ const URLS = (process.env.LH_URLS || DEFAULT_PATHS)
   .filter(Boolean)
   .map((p) => BASE + p);
 const THRESHOLDS = {
-  performance: Number(process.env.LH_MIN_PERFORMANCE || 0.6),
-  accessibility: Number(process.env.LH_MIN_ACCESSIBILITY || 0.9),
-  "best-practices": Number(process.env.LH_MIN_BEST_PRACTICES || 0.9),
-  seo: Number(process.env.LH_MIN_SEO || 0.9),
+  performance: Number(process.env.LH_MIN_PERFORMANCE || 0.7),
+  accessibility: Number(process.env.LH_MIN_ACCESSIBILITY || 0.95),
+  "best-practices": Number(process.env.LH_MIN_BEST_PRACTICES || 0.95),
+  seo: Number(process.env.LH_MIN_SEO || 0.95),
 };
 const OUT_DIR = ".ci/lighthouse";
 const CHROME_FLAGS = "--headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu";
